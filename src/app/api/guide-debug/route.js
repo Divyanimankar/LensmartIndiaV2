@@ -44,6 +44,21 @@ const QUERY = `
       ${meta("a", "content_blocks")}
       ${meta("b", "contentblocks")}
       ${meta("c", "blocks")}
+      ${meta("k0", "privacy_tc")}
+      ${meta("k1", "privacy_and_tc")}
+      ${meta("k2", "privacy_terms")}
+      ${meta("k3", "privacy_and_terms")}
+      ${meta("k4", "privacy_tc_sections")}
+      ${meta("k5", "privacy_policy")}
+      ${meta("k6", "privacy_sections")}
+      ${meta("k7", "privacy")}
+      ${meta("k8", "terms_sections")}
+      ${meta("k9", "legal_sections")}
+      ${meta("k10", "legal_content")}
+      ${meta("k11", "policy_sections")}
+      ${meta("k12", "policy")}
+      ${meta("k13", "sections")}
+      ${meta("k14", "terms")}
     }
   }
 `;

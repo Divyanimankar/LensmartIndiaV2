@@ -5,7 +5,6 @@ import { useAnimatedClose } from "@/lib/motion";
 import "../styles/DiscountPopup.css";
 
 /* ---- Easy settings ---- */
-const COUPON_CODE = "WELCOME10";
 const SHOW_DELAY_MS = 500;
 const SHOW_ONCE_PER_SESSION = false; // true = ek session mein sirf ek baar dikhega
 const STORAGE_KEY = "lm_discount_popup_seen";
@@ -13,6 +12,9 @@ const STORAGE_KEY = "lm_discount_popup_seen";
 // Apni product image (transparent PNG/WebP best rehti hai) yahan lagao,
 // jaise "/images/popup-glasses.png". Khali chhodoge to neeche wala glasses drawing dikhega.
 const PRODUCT_IMAGE = "";
+
+/* Footer ka subscribe jis API route ko call karta hai wahi path yahan likho */
+const NEWSLETTER_URL = "/api/newsletter";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -44,11 +46,11 @@ export default function DiscountPopup() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [subscribed, setSubscribed] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const wrapRef = useRef(null);
   const closeRef = useRef(null);
-  const copyTimer = useRef(null);
+  const thanksTimer = useRef(null);
 
   const [closing, requestClose] = useAnimatedClose(() => setIsOpen(false));
 
@@ -111,29 +113,50 @@ export default function DiscountPopup() {
     };
   }, [isOpen, closePopup]);
 
-  useEffect(() => () => clearTimeout(copyTimer.current), []);
+  /* "Thanks for subscribing!" 3 second dikhe, phir form pehle jaisa */
+  useEffect(() => {
+    if (!subscribed) return;
 
-  const handleSubmit = (event) => {
+    thanksTimer.current = setTimeout(() => {
+      setSubscribed(false);
+      setEmail("");
+    }, 3000);
+
+    return () => clearTimeout(thanksTimer.current);
+  }, [subscribed]);
+
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    if (loading) return;
 
-    if (!EMAIL_RE.test(email.trim())) {
+    const cleanEmail = email.trim();
+
+    if (!EMAIL_RE.test(cleanEmail)) {
       setError("Enter a valid email address, like name@example.com.");
       return;
     }
 
     setError("");
-    // TODO: yahan email ko apne backend / newsletter list mein save karo
-    setSubscribed(true);
-  };
+    setLoading(true);
 
-  const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(COUPON_CODE);
-      setCopied(true);
-      clearTimeout(copyTimer.current);
-      copyTimer.current = setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
+      const response = await fetch(NEWSLETTER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleanEmail }),
+      });
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(result.error || "Could not subscribe. Please try again.");
+      }
+
+      setSubscribed(true);
+    } catch (err) {
+      setError(err.message || "Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -192,86 +215,59 @@ export default function DiscountPopup() {
               </span>
             </h2>
 
-            {!subscribed ? (
-              <>
-                <p className="discount-description">
-                  Get weekly updates on the newest offers, eyewear tips and
-                  lens guides right in your mailbox.
-                </p>
+            <p className="discount-description">
+              Get weekly updates on the newest offers, eyewear tips and lens
+              guides right in your mailbox.
+            </p>
 
-                <form className="discount-form" onSubmit={handleSubmit} noValidate>
-                  <label className="discount-sr-only" htmlFor="discount-email">
-                    Email address
-                  </label>
-                  <input
-                    id="discount-email"
-                    type="email"
-                    inputMode="email"
-                    autoComplete="email"
-                    placeholder="Email address"
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    aria-invalid={!!error}
-                    aria-describedby={error ? "discount-error" : undefined}
-                  />
-                  <button type="submit">Get my code</button>
-                </form>
+            <form className="discount-form" onSubmit={handleSubmit} noValidate>
+              <label className="discount-sr-only" htmlFor="discount-email">
+                Email address
+              </label>
+              <input
+                id="discount-email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                placeholder="Email address"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                disabled={subscribed}
+                aria-invalid={!!error}
+                aria-describedby={error ? "discount-error" : undefined}
+              />
+              <button type="submit" disabled={loading || subscribed}>
+                {loading ? "Subscribing..." : "Subscribe"}
+              </button>
+            </form>
 
-                {error && (
-                  <p id="discount-error" className="discount-error" role="alert">
-                    {error}
-                  </p>
-                )}
-
-                <p className="discount-privacy">
-                  Your email is safe with us. No spam.
-                </p>
-
-                <button
-                  type="button"
-                  className="discount-no-thanks"
-                  onClick={closePopup}
-                >
-                  No thanks
-                </button>
-              </>
-            ) : (
-              <div className="discount-success">
-                <p className="discount-thanks">
-                  <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
-                    <circle cx="12" cy="12" r="11" fill="#1b6b6a" />
-                    <path
-                      d="M7 12.5l3.2 3.2L17 8.8"
-                      stroke="#fff"
-                      strokeWidth="2.4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      fill="none"
-                    />
-                  </svg>
-                  Thanks for subscribing!
-                </p>
-
-                <p className="discount-description">
-                  Use this code at checkout to save 10% on your first order.
-                </p>
-
-                <div className="discount-code">
-                  <strong>{COUPON_CODE}</strong>
-                  <button type="button" onClick={handleCopy}>
-                    {copied ? "Copied" : "Copy code"}
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  className="discount-done"
-                  onClick={closePopup}
-                >
-                  Start shopping
-                </button>
-              </div>
+            {error && (
+              <p id="discount-error" className="discount-error" role="alert">
+                {error}
+              </p>
             )}
+
+            {subscribed ? (
+              <p
+                className="discount-privacy discount-thanks-line"
+                role="status"
+                style={{ color: "#1b6b6a", fontWeight: 700 }}
+              >
+                Thanks for subscribing!
+              </p>
+            ) : (
+              <p className="discount-privacy">
+                Your email is safe with us. No spam.
+              </p>
+            )}
+
+            <button
+              type="button"
+              className="discount-no-thanks"
+              onClick={closePopup}
+            >
+              No thanks
+            </button>
           </div>
 
           <div className="discount-product" aria-hidden="true">
