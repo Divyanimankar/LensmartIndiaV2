@@ -1,167 +1,269 @@
-// app/api/prescription/route.js
-import { NextResponse } from "next/server";
-import crypto from "crypto";
-import { adminGraphQL } from "@/lib/shopifyAdmin";
+// src/app/api/prescription/route.js
+// Prescription image/PDF ko Shopify Files ke "Prescription Images" folder me save karta hai.
+// Admin token sirf server par rehta hai (browser tak nahi jata).
 
 export const runtime = "nodejs";
 
+const API_VERSION = "2025-01";
 const MAX_SIZE = 5 * 1024 * 1024; // 5 MB
-
-const TYPES = {
+const ALLOWED = {
   "image/jpeg": "jpg",
   "image/png": "png",
   "application/pdf": "pdf",
 };
 
-/* File ke pehle bytes se asli type pehchano (sirf naam/type pe bharosa nahi) */
-function sniffType(buffer) {
-  const b = buffer;
-  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
-  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
-  if (b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46) return "application/pdf";
-  return null;
+/* Shopify Files me folder ka naam (.env.local me SHOPIFY_FILES_FOLDER se badal sakti ho) */
+const FOLDER_NAME = process.env.SHOPIFY_FILES_FOLDER || "Prescription Images";
+
+/* ---------- Admin token ----------
+   Option A (purana custom app): SHOPIFY_ADMIN_ACCESS_TOKEN
+   Option B (naya Dev Dashboard app): SHOPIFY_ADMIN_CLIENT_ID + SHOPIFY_ADMIN_CLIENT_SECRET
+   (B me token 24 ghante ka hota hai, yahin apne aap naya ban jata hai) */
+
+const adminDomain = () =>
+  process.env.SHOPIFY_ADMIN_DOMAIN || process.env.SHOPIFY_STORE_DOMAIN;
+
+let cachedToken = { value: "", expiresAt: 0 };
+
+async function getAdminToken() {
+  if (process.env.SHOPIFY_ADMIN_ACCESS_TOKEN) {
+    return process.env.SHOPIFY_ADMIN_ACCESS_TOKEN;
+  }
+
+  /* newsletter route wale hi naam bhi chalenge */
+  const clientId =
+    process.env.SHOPIFY_ADMIN_CLIENT_ID || process.env.SHOPIFY_CLIENT_ID;
+  const clientSecret =
+    process.env.SHOPIFY_ADMIN_CLIENT_SECRET || process.env.SHOPIFY_CLIENT_SECRET;
+
+  if (!clientId || !clientSecret) {
+    throw new Error("Shopify admin credentials missing.");
+  }
+
+  /* 5 minute bachte hi naya token lo */
+  if (cachedToken.value && Date.now() < cachedToken.expiresAt - 5 * 60 * 1000) {
+    return cachedToken.value;
+  }
+
+  const res = await fetch(`https://${adminDomain()}/admin/oauth/access_token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "client_credentials",
+      client_id: clientId,
+      client_secret: clientSecret,
+    }),
+    cache: "no-store",
+  });
+
+  const json = await res.json().catch(() => ({}));
+
+  if (!res.ok || !json.access_token) {
+    console.error("Shopify token error:", JSON.stringify(json));
+    throw new Error("Could not get Shopify admin token.");
+  }
+
+  cachedToken = {
+    value: json.access_token,
+    expiresAt: Date.now() + (Number(json.expires_in) || 86399) * 1000,
+  };
+
+  return cachedToken.value;
 }
 
-const STAGED = `
-mutation stagedUploadsCreate($input: [StagedUploadInput!]!) {
-  stagedUploadsCreate(input: $input) {
-    stagedTargets {
-      url
-      resourceUrl
-      parameters { name value }
-    }
-    userErrors { field message }
+async function adminFetch(query, variables, version = API_VERSION) {
+  const token = await getAdminToken();
+
+  const res = await fetch(
+    `https://${adminDomain()}/admin/api/${version}/graphql.json`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Shopify-Access-Token": token,
+      },
+      body: JSON.stringify({ query, variables }),
+      cache: "no-store",
+    },
+  );
+
+  const json = await res.json();
+
+  if (!res.ok || json.errors) {
+    console.error("Shopify admin error:", JSON.stringify(json.errors || json));
+    throw new Error("Shopify request failed.");
   }
-}`;
+
+  return json.data;
+}
+
+const STAGED_UPLOAD = `
+  mutation ($input: [StagedUploadInput!]!) {
+    stagedUploadsCreate(input: $input) {
+      stagedTargets {
+        url
+        resourceUrl
+        parameters { name value }
+      }
+      userErrors { field message }
+    }
+  }
+`;
 
 const FILE_CREATE = `
-mutation fileCreate($files: [FileCreateInput!]!) {
-  fileCreate(files: $files) {
-    files { id fileStatus }
-    userErrors { field message }
+  mutation ($files: [FileCreateInput!]!) {
+    fileCreate(files: $files) {
+      files { id fileStatus }
+      userErrors { field message }
+    }
   }
-}`;
+`;
 
 const FILE_STATUS = `
-query fileStatus($id: ID!) {
-  node(id: $id) {
-    ... on MediaImage { fileStatus image { url } }
-    ... on GenericFile { fileStatus url }
+  query ($id: ID!) {
+    node(id: $id) {
+      ... on MediaImage { fileStatus image { url } }
+      ... on GenericFile { fileStatus url }
+    }
   }
-}`;
+`;
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/* Folder me move karna: Shopify me ye abhi sirf "unstable" API me hai.
+   Fail ho to upload kharab nahi hota, file Files ke main folder me rehti hai. */
+const FILE_MOVE = `
+  mutation ($files: [FileUpdateInput!]!) {
+    fileUpdate(files: $files) {
+      files { id }
+      userErrors { field message }
+    }
+  }
+`;
 
-export async function POST(req) {
+async function moveToFolder(id) {
+  const paths = [
+    `public/${FOLDER_NAME}`,
+    `public/${FOLDER_NAME.toLowerCase().replace(/\s+/g, "-")}`,
+  ];
+
+  for (const parentDirectoryPath of paths) {
+    try {
+      const data = await adminFetch(
+        FILE_MOVE,
+        { files: [{ id, parentDirectoryPath }] },
+        "unstable",
+      );
+
+      const errors = data?.fileUpdate?.userErrors || [];
+      if (!errors.length) return true;
+
+      console.error("Folder move error:", parentDirectoryPath, JSON.stringify(errors));
+    } catch (error) {
+      console.error("Folder move failed:", parentDirectoryPath, error?.message);
+    }
+  }
+
+  return false;
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export async function POST(request) {
   try {
-    const formData = await req.formData();
+    const formData = await request.formData();
     const file = formData.get("file");
 
     if (!file || typeof file === "string") {
-      return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
+      return Response.json({ error: "No file received." }, { status: 400 });
     }
 
-    if (file.size > MAX_SIZE) {
-      return NextResponse.json({ error: "File must be under 5 MB." }, { status: 400 });
-    }
+    const ext = ALLOWED[file.type];
 
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const mimeType = sniffType(buffer);
-
-    if (!mimeType || !TYPES[mimeType]) {
-      return NextResponse.json(
+    if (!ext) {
+      return Response.json(
         { error: "Only JPG, PNG or PDF files are allowed." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
-    const isImage = mimeType !== "application/pdf";
+    if (file.size > MAX_SIZE) {
+      return Response.json(
+        { error: "File is too large. Maximum size is 5 MB." },
+        { status: 400 },
+      );
+    }
 
-    // Random naam: koi personal info nahi, link guess karna mushkil
-    const filename = `rx-${Date.now()}-${crypto.randomBytes(8).toString("hex")}.${TYPES[mimeType]}`;
+    /* unguessable naam (prescription private jaisa rahe) */
+    const filename = `prescription-${Date.now()}-${crypto.randomUUID()}.${ext}`;
+    const isImage = file.type.startsWith("image/");
 
     /* 1) Shopify se upload ki jagah maango */
-    const staged = await adminGraphQL(STAGED, {
+    const staged = await adminFetch(STAGED_UPLOAD, {
       input: [
         {
           filename,
-          mimeType,
+          mimeType: file.type,
           httpMethod: "POST",
           resource: isImage ? "IMAGE" : "FILE",
         },
       ],
     });
 
-    const stagedErrors = staged.stagedUploadsCreate?.userErrors || [];
-    const target = staged.stagedUploadsCreate?.stagedTargets?.[0];
+    const target = staged.stagedUploadsCreate.stagedTargets?.[0];
 
-    if (stagedErrors.length || !target) {
-      console.error("stagedUploadsCreate:", JSON.stringify(stagedErrors));
-      return NextResponse.json({ error: "Upload failed" }, { status: 500 });
+    if (!target || staged.stagedUploadsCreate.userErrors?.length) {
+      throw new Error("Could not start upload.");
     }
 
-    /* 2) File wahan upload karo (parameters pehle, file sabse aakhir me) */
-    const uploadForm = new FormData();
-    target.parameters.forEach((p) => uploadForm.append(p.name, p.value));
-    uploadForm.append("file", new Blob([buffer], { type: mimeType }), filename);
+    /* 2) File upload karo */
+    const body = new FormData();
+    target.parameters.forEach(({ name, value }) => body.append(name, value));
+    body.append("file", file, filename);
 
-    const uploadRes = await fetch(target.url, { method: "POST", body: uploadForm });
+    const uploadRes = await fetch(target.url, { method: "POST", body });
 
     if (!uploadRes.ok) {
-      console.error("Staged upload failed:", uploadRes.status, await uploadRes.text());
-      return NextResponse.json({ error: "Upload failed" }, { status: 500 });
+      throw new Error("Upload to storage failed.");
     }
 
     /* 3) Shopify Files me register karo */
-    const created = await adminGraphQL(FILE_CREATE, {
+    const created = await adminFetch(FILE_CREATE, {
       files: [
         {
           originalSource: target.resourceUrl,
           contentType: isImage ? "IMAGE" : "FILE",
           filename,
-          alt: "Contact lens prescription",
+          alt: "Customer prescription",
         },
       ],
     });
 
-    const createErrors = created.fileCreate?.userErrors || [];
-    const fileId = created.fileCreate?.files?.[0]?.id;
+    const info = created.fileCreate;
 
-    if (createErrors.length || !fileId) {
-      console.error("fileCreate:", JSON.stringify(createErrors));
-      return NextResponse.json({ error: "Upload failed" }, { status: 500 });
+    if (info.userErrors?.length || !info.files?.[0]) {
+      throw new Error("Could not save file in Shopify.");
     }
 
-    /* 4) File ready hone tak ruko, phir CDN link lo */
-    let url = null;
+    const id = info.files[0].id;
 
-    for (let i = 0; i < 12; i++) {
-      await sleep(800);
+    /* 4) URL ready hone tak thoda ruko (processing me kuch second lagte hain) */
+    let url = "";
 
-      const status = await adminGraphQL(FILE_STATUS, { id: fileId });
+    for (let attempt = 0; attempt < 8 && !url; attempt += 1) {
+      await sleep(600);
+      const status = await adminFetch(FILE_STATUS, { id });
       const node = status.node;
-      const state = node?.fileStatus;
-
-      if (state === "FAILED") {
-        return NextResponse.json({ error: "File processing failed" }, { status: 500 });
-      }
-
-      if (state === "READY") {
-        url = node.image?.url || node.url || null;
-        if (url) break;
-      }
+      url = node?.image?.url || node?.url || "";
     }
 
-    if (!url) {
-      return NextResponse.json(
-        { error: "File is still processing. Please try again." },
-        { status: 504 }
-      );
-    }
+    /* 5) "Prescription Images" folder me daalo (best effort) */
+    const inFolder = url ? await moveToFolder(id) : false;
 
-    return NextResponse.json({ url, fileId, filename });
+    return Response.json({ id, url, filename, inFolder });
   } catch (error) {
-    console.error("Prescription route crashed:", error);
-    return NextResponse.json({ error: "Server error" }, { status: 500 });
+    console.error("Prescription upload error:", error);
+    return Response.json(
+      { error: "Could not upload prescription. Please try again." },
+      { status: 500 },
+    );
   }
 }
