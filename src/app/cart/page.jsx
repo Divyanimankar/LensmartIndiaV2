@@ -535,6 +535,23 @@ export default function CartPage() {
                               <span>
                                 You chose to upload your prescription. We will verify it
                                 before dispatching your order.
+                                {item.prescriptionFileName && (
+                                  <>
+                                    <br />
+                                    <b>File: </b>
+                                    {item.prescriptionFileUrl ? (
+                                      <a
+                                        href={item.prescriptionFileUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                      >
+                                        {item.prescriptionFileName}
+                                      </a>
+                                    ) : (
+                                      item.prescriptionFileName
+                                    )}
+                                  </>
+                                )}
                               </span>
                             </div>
                           )}

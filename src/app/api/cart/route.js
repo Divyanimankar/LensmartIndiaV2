@@ -184,7 +184,7 @@ function linesFor(item) {
     size: item.selectedSize || "",
     mode: item.prescriptionMode || "",
     file: item.prescriptionFileName || "",
-    fileUrl: item.prescriptionFileUrl || "",
+    fileUrl: item.prescriptionFileUrl || item.prescriptionUrl || "",
     prescriber: item.prescriber || null,
   });
 
@@ -219,7 +219,7 @@ function linesFor(item) {
             ["BC", manual ? eye.bc : ""],
             ["DIA", manual ? eye.dia : ""],
             ["Prescription", manual ? "" : "Will be verified by LensMartIndia"],
-            ["Prescription file", manual ? "" : item.prescriptionFileUrl],
+            ["Prescription file", manual ? "" : item.prescriptionFileUrl || item.prescriptionUrl],
             ["Prescriber", prescriber],
           ]),
           ...hidden,

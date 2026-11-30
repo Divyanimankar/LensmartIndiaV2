@@ -898,6 +898,11 @@ const handleRxFile = async (file) => {
         prescriber: { clinicName, doctorName, phone, city },
         prescriptionMode,
         prescriptionUrl: prescriptionMode === "upload" ? rxUrl : "",
+        prescriptionFileUrl: prescriptionMode === "upload" ? rxUrl : "",
+        prescriptionFileName:
+          prescriptionMode === "upload" && prescriptionFile
+            ? prescriptionFile.name
+            : "",
         link: `/contact-lenses/${product.slug}`,
       };
 
