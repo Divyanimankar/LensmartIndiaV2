@@ -47,8 +47,8 @@ export default function ContactForm() {
       message: formData.get("message"),
     };
 
-    // Phone optional hai, par agar daala hai to exactly 10 digits hone chahiye
-    if (phone && phone.length !== 10) {
+    // Phone zaroori hai aur exactly 10 digits hone chahiye
+    if (phone.length !== 10) {
       setStatus({
         type: "error",
         message: "Please enter a valid 10-digit mobile number.",
@@ -149,7 +149,7 @@ export default function ContactForm() {
 
         {/* PHONE */}
         <div className="contact-field">
-          <label htmlFor="phone">Phone Number</label>
+          <label htmlFor="phone">Phone Number *</label>
 
           <div className="contact-input">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -166,6 +166,7 @@ export default function ContactForm() {
               inputMode="numeric"
               maxLength={10}
               pattern="[0-9]{10}"
+              required
               title="Enter a 10-digit mobile number"
               value={phone}
               onChange={(e) =>
