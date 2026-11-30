@@ -191,7 +191,7 @@ const contactLensBrands = [
   "Biofinity",
   "Biomedics",
   "Biotrue",
-  "Clariti",
+  // "Clariti",
   "Dailies",
   "FreshLook",
   "Iconnect",

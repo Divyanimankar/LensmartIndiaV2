@@ -365,14 +365,14 @@ export default function CartPage() {
                 <div className="lmi-cart-title">
                   <div className="lmi-cart-title-row">
                     <h1>Your cart</h1>
-                    <span className="lmi-cart-count">
+                    {/* <span className="lmi-cart-count">
                       {totalBoxes} {totalBoxes === 1 ? "box" : "boxes"}
-                    </span>
+                    </span> */}
                   </div>
                   <p>Review your lenses and prescription before checkout.</p>
                 </div>
 
-                <ol className="lmi-steps" aria-label="Checkout steps">
+                {/* <ol className="lmi-steps" aria-label="Checkout steps">
                   <li className="active">
                     <span>1</span>Cart
                   </li>
@@ -384,7 +384,7 @@ export default function CartPage() {
                   <li>
                     <span>3</span>Payment
                   </li>
-                </ol>
+                </ol> */}
               </div>
 
               <div className="lmi-cart-layout">
