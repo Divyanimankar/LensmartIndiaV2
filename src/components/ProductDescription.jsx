@@ -68,10 +68,30 @@ function buildContact({ product, storeName, lensKind, scheduleLabel, packLabel }
     ["Manufacturer", d.manufacturer || product.manufacturer],
   ];
 
+  /* "About the lenses" text written in Shopify (metaobject field
+     "about_lenses" or product metafield). One paragraph per line.
+     If it is empty, the old template text below is shown. */
+  const aboutRaw = d.about_lenses || product.aboutLenses;
+  const aboutParagraphs = filled(aboutRaw)
+    ? String(aboutRaw)
+        .split(/\r?\n+/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+    : [];
+
+  /* Product description written in Shopify (Products > Description).
+     Page already has one H1, so any <h1> inside is shown as <h2>. */
+  const rawHtml =
+    product.descriptionHtml || product.description_html || product.bodyHtml || "";
+  const descriptionHtml = filled(rawHtml)
+    ? String(rawHtml).replace(/<h1(\s|>)/gi, "<h2$1").replace(/<\/h1>/gi, "</h2>")
+    : "";
+
   return {
     eyebrow: "ABOUT THE LENSES",
+    descriptionHtml,
     heading: `Buy ${name} Contact Lenses Online in India`,
-    intro: [
+    intro: aboutParagraphs.length ? aboutParagraphs : [
       <>
         Buy <strong>{name}</strong> contact lenses online from {storeName}.
         This product is designed for comfortable and convenient everyday
@@ -247,8 +267,18 @@ export default function ProductDescription({
   return (
     <section
       className={`pd pd--${productType} ${className}`.trim()}
-      aria-labelledby={headingId}
+      {...(content.descriptionHtml
+        ? { "aria-label": "About the lenses" }
+        : { "aria-labelledby": headingId })}
     >
+      <style>{`
+        .pd-desc{font-size:15px;line-height:1.7;color:inherit}
+        .pd-desc h2{font-size:26px;line-height:1.25;margin:0 0 14px}
+        .pd-desc h3{font-size:17px;line-height:1.3;margin:22px 0 8px}
+        .pd-desc p{margin:0 0 12px}
+        .pd-desc ul,.pd-desc ol{margin:0 0 12px;padding-left:20px}
+        .pd-desc img{max-width:100%;height:auto}
+      `}</style>
       <div className="pd-inner">
         <div className="pd-grid">
           {/* INTRO */}
@@ -256,15 +286,24 @@ export default function ProductDescription({
           <div className="pd-intro">
             <p className="pd-eyebrow">{content.eyebrow}</p>
 
-            <h2 className="pd-heading" id={headingId}>
-              {content.heading}
-            </h2>
+            {content.descriptionHtml ? (
+              <div
+                className="pd-desc"
+                dangerouslySetInnerHTML={{ __html: content.descriptionHtml }}
+              />
+            ) : (
+              <>
+                <h2 className="pd-heading" id={headingId}>
+                  {content.heading}
+                </h2>
 
-            {content.intro.filter(Boolean).map((paragraph, index) => (
-              <p className="pd-text" key={index}>
-                {paragraph}
-              </p>
-            ))}
+                {content.intro.filter(Boolean).map((paragraph, index) => (
+                  <p className="pd-text" key={index}>
+                    {paragraph}
+                  </p>
+                ))}
+              </>
+            )}
           </div>
 
           {/* ACCORDIONS */}

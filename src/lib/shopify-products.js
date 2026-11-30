@@ -170,6 +170,7 @@ export const getEyeglassesDetail = cache(async (handle) => {
 const EXTRAS_QUERY = `
 query ContactExtras($handle: String!) {
   product(handle: $handle) {
+    descriptionHtml
     contactDetails: metafield(namespace: "custom", key: "contact_lenses_product_details") {
       reference { ... on Metaobject { fields { key value } } }
     }
@@ -198,6 +199,7 @@ export const getContactLensExtras = cache(async (handle) => {
   return {
     details,
     designedFor: node.designedFor?.value || "",
+    descriptionHtml: node.descriptionHtml || "",
     faqs,
   };
 });

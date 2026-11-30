@@ -36,7 +36,7 @@ const FILTER_QUERY_KEYS = [
   "manufacturer",
 ];
 
-function AllProductsContent({ allProducts, collectionHtml }) {
+function AllProductsContent({ allProducts, collectionHtml, collectionFaqs }) {
   const searchParams = useSearchParams();
   const urlKey = searchParams.toString();
 
@@ -340,6 +340,11 @@ function AllProductsContent({ allProducts, collectionHtml }) {
   type="contact-lenses"
   products={allProducts}
   descriptionHtml={collectionHtml}
+  override={
+    collectionFaqs && collectionFaqs.length
+      ? { faqs: collectionFaqs }
+      : undefined
+  }
 />
       </section>
 
@@ -357,7 +362,11 @@ function AllProductsContent({ allProducts, collectionHtml }) {
   );
 }
 
-export default function AllProductsClient({ products = [], collectionHtml }) {
+export default function AllProductsClient({
+  products = [],
+  collectionHtml,
+  collectionFaqs = [],
+}) {
   return (
     <Suspense
       fallback={
@@ -369,6 +378,7 @@ export default function AllProductsClient({ products = [], collectionHtml }) {
       <AllProductsContent
   allProducts={products}
   collectionHtml={collectionHtml}
+  collectionFaqs={collectionFaqs}
 />
     </Suspense>
   );
