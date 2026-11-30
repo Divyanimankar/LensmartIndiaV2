@@ -1847,7 +1847,7 @@ const handleRxFile = async (file) => {
                             </span>
                           )}
 
-                          <small>/ box</small>
+                          
                         </div>
 
                         <div className="clp-drawer-tags">

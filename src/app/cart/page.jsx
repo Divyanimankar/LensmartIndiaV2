@@ -85,6 +85,11 @@ const getCartItemKey = (item) => item.key;
 
 const getSelectedOptions = (item) => {
   const options = [
+    /* category first: "Sunglasses" / "Eyeglasses" / "Contact Lens" */
+    item.category
+      ? { label: "Category", value: item.category }
+      : null,
+
     item.selectedColor || item.color
       ? { label: "Color", value: item.selectedColor || item.color }
       : null,
@@ -111,15 +116,10 @@ const getSelectedOptions = (item) => {
       ? { label: "Lens type", value: item.lensType }
       : null,
 
-    item.category
-      ? { label: "Category", value: item.category }
-      : null,
   ];
 
   return options.filter(Boolean);
 };
-
-
 
 const getItemPrice = (item) => {
   const price = Number(item.price);
@@ -138,6 +138,15 @@ const getItemQuantity = (item) => {
     return right + left;
   }
   return Math.max(1, Number(item.quantity) || 1);
+};
+
+/* "30 Pack" / "Pack of 30" -> "30 lenses/box" */
+const formatPack = (pack) => {
+  const text = String(pack ?? "").trim();
+  if (!text) return "";
+  const count = text.match(/\d+/);
+  if (count) return `${count[0]} lenses/box`;
+  return text.replace(/\bpacks?\b/i, "lenses/box");
 };
 
 /* "-2.00" style display, empty -> dash */
@@ -263,9 +272,7 @@ export default function CartPage() {
   const total = subtotal;
 
   /* =======================================================
-     DISPLAY ORDER — most recently added product comes first
-     (new items are pushed to the END of the saved array,
-      so we show the list reversed)
+     DISPLAY ORDER
   ======================================================= */
 
   const displayItems = [...cartItems];
@@ -437,13 +444,10 @@ export default function CartPage() {
 
                     const lensKind = getLensKind(item, eyeData);
 
-                    const metaLine = [item.type, item.pack, lensKind]
-                      .filter(Boolean)
-                      .join(" · ");
-
                     const prescriber = item.prescriber || {};
                     const hasPrescriber = Object.values(prescriber).some(Boolean);
 
+                    /* footer summary (all products) */
                     const boxesSummary =
                       rows.length === 2 &&
                       rows[0].data?.quantity === rows[1].data?.quantity
@@ -451,6 +455,26 @@ export default function CartPage() {
                             rows[0].data.quantity
                           } ${rows[0].data.quantity === 1 ? "box" : "boxes"} for each eye`
                         : `${itemBoxes} ${itemBoxes === 1 ? "box" : "boxes"}`;
+
+                    /* chips: Color / Size ... + (contact lens) pack, type.
+                       Same text do baar nahi dikhega (jaise "Spherical" 2 baar) */
+                    const optionChips = (() => {
+                      const list = getSelectedOptions(item).map((o) => o.value);
+
+                      if (hasEyes) {
+                        list.push(formatPack(item.pack), item.type, lensKind);
+                      }
+
+                      const seen = new Set();
+                      return list
+                        .map((v) => String(v || "").trim())
+                        .filter((v) => {
+                          const k = v.toLowerCase();
+                          if (!v || seen.has(k)) return false;
+                          seen.add(k);
+                          return true;
+                        });
+                    })();
 
                     return (
                       <article className="lmi-item-card" key={itemKey}>
@@ -493,30 +517,20 @@ export default function CartPage() {
                               </button>
                             </div>
 
-                            {metaLine && <p className="lmi-item-meta">{metaLine}</p>}
-
-                            
-{getSelectedOptions(item).length > 0 && (
-  <div className="lmi-selected-options">
-    {getSelectedOptions(item).map((option) => (
-      <span
-        className="lmi-selected-option"
-        key={`${option.label}-${option.value}`}
-      >
-        {option.value}
-      </span>
-    ))}
-  </div>
-)}
-
-
+                            {optionChips.length > 0 && (
+                              <div className="lmi-selected-options">
+                                {optionChips.map((value) => (
+                                  <span className="lmi-selected-option" key={value}>
+                                    {value}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
 
                             <div className="lmi-item-price">
                               <strong>{money(price)}</strong>
 
                               {hasDiscount && <del>{money(oldPrice)}</del>}
-
-                              <span className="lmi-per-box">/ box</span>
 
                               {hasDiscount && (
                                 <span className="lmi-off">{discountPercent}% OFF</span>
@@ -525,148 +539,199 @@ export default function CartPage() {
                           </div>
                         </div>
 
-                        {/* ---------- PRESCRIPTION ---------- */}
-                        <div className="lmi-rx">
-                          <h3>Your selected prescription</h3>
+                        {/* ---------- PRESCRIPTION (contact lens) ---------- */}
+                        {hasEyes ? (
+                          <div className="lmi-rx">
+                            <h3>Your selected prescription</h3>
 
-                          {hasEyes && !isManual && (
-                            <div className="lmi-rx-note">
-                              <CheckIcon />
-                              <span>
-                                You chose to upload your prescription. We will verify it
-                                before dispatching your order.
-                                {item.prescriptionFileName && (
-                                  <>
-                                    <br />
-                                    <b>File: </b>
-                                    {item.prescriptionFileUrl ? (
-                                      <a
-                                        href={item.prescriptionFileUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                      >
-                                        {item.prescriptionFileName}
-                                      </a>
-                                    ) : (
-                                      item.prescriptionFileName
-                                    )}
-                                  </>
-                                )}
-                              </span>
-                            </div>
-                          )}
-
-                          <div className="lmi-rx-table" role="table">
-                            {/* HEADER */}
-                            <div
-                              className="lmi-rx-head"
-                              role="row"
-                              style={{ gridTemplateColumns: gridTemplate }}
-                            >
-                              <span role="columnheader">{hasEyes ? "Eye" : "Item"}</span>
-
-                              {specColumns.map((col) => (
-                                <span role="columnheader" key={col.key}>
-                                  {col.label}
+                            {!isManual && (
+                              <div className="lmi-rx-note">
+                                <CheckIcon />
+                                <span>
+                                  You chose to upload your prescription. We will verify it
+                                  before dispatching your order.
+                                  {item.prescriptionFileName && (
+                                    <>
+                                      <br />
+                                      <b>File: </b>
+                                      {item.prescriptionFileUrl ? (
+                                        <a
+                                          href={item.prescriptionFileUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                        >
+                                          {item.prescriptionFileName}
+                                        </a>
+                                      ) : (
+                                        item.prescriptionFileName
+                                      )}
+                                    </>
+                                  )}
                                 </span>
-                              ))}
+                              </div>
+                            )}
 
-                              <span role="columnheader">Boxes</span>
-                              <span role="columnheader" className="lmi-right">
-                                Amount
-                              </span>
-                            </div>
+                            <div className="lmi-rx-table" role="table">
+                              {/* HEADER */}
+                              <div
+                                className="lmi-rx-head"
+                                role="row"
+                                style={{ gridTemplateColumns: gridTemplate }}
+                              >
+                                <span role="columnheader">Eye</span>
 
-                            {/* ROWS */}
-                            {rows.map((row) => {
-                              const data = row.data || {};
-                              const qty = Math.max(1, Number(data.quantity) || 1);
+                                {specColumns.map((col) => (
+                                  <span role="columnheader" key={col.key}>
+                                    {col.label}
+                                  </span>
+                                ))}
 
-                              return (
-                                <div
-                                  className="lmi-rx-row"
-                                  role="row"
-                                  key={row.side}
-                                  style={{ gridTemplateColumns: gridTemplate }}
-                                >
-                                  <div className="lmi-cell lmi-cell-eye" role="cell">
-                                    {row.side !== "all" && (
-                                      <span className={`lmi-eye-dot ${row.side}`} />
-                                    )}
-                                    {row.label}
-                                  </div>
+                                <span role="columnheader">Boxes</span>
+                                <span role="columnheader" className="lmi-right">
+                                  Amount
+                                </span>
+                              </div>
 
-                                  {specColumns.map((col) => (
+                              {/* ROWS */}
+                              {rows.map((row) => {
+                                const data = row.data || {};
+                                const qty = Math.max(1, Number(data.quantity) || 1);
+
+                                return (
+                                  <div
+                                    className="lmi-rx-row"
+                                    role="row"
+                                    key={row.side}
+                                    style={{ gridTemplateColumns: gridTemplate }}
+                                  >
+                                    <div className="lmi-cell lmi-cell-eye" role="cell">
+                                      {row.side !== "all" && (
+                                        <span className={`lmi-eye-dot ${row.side}`} />
+                                      )}
+                                      {row.label}
+                                    </div>
+
+                                    {specColumns.map((col) => (
+                                      <div
+                                        className={`lmi-cell lmi-cell-spec ${
+                                          col.key === "power" ? "strong" : ""
+                                        }`}
+                                        role="cell"
+                                        data-label={col.label}
+                                        key={col.key}
+                                      >
+                                        {show(data[col.key])}
+                                      </div>
+                                    ))}
+
                                     <div
-                                      className={`lmi-cell lmi-cell-spec ${
-                                        col.key === "power" ? "strong" : ""
-                                      }`}
+                                      className="lmi-cell lmi-cell-boxes"
                                       role="cell"
-                                      data-label={col.label}
-                                      key={col.key}
+                                      data-label="Boxes"
                                     >
-                                      {show(data[col.key])}
+                                      <div className="lmi-qty">
+                                        <button
+                                          type="button"
+                                          onClick={() => changeBoxes(item, row.side, -1)}
+                                          disabled={qty <= 1 || busy}
+                                          aria-label={`Decrease ${row.label} boxes`}
+                                        >
+                                          −
+                                        </button>
+
+                                        <span>{qty}</span>
+
+                                        <button
+                                          type="button"
+                                          onClick={() => changeBoxes(item, row.side, 1)}
+                                          disabled={busy}
+                                          aria-label={`Increase ${row.label} boxes`}
+                                        >
+                                          +
+                                        </button>
+                                      </div>
                                     </div>
-                                  ))}
 
-                                  <div
-                                    className="lmi-cell lmi-cell-boxes"
-                                    role="cell"
-                                    data-label="Boxes"
-                                  >
-                                    <div className="lmi-qty">
-                                      <button
-                                        type="button"
-                                        onClick={() => changeBoxes(item, row.side, -1)}
-                                        disabled={qty <= 1 || busy}
-                                        aria-label={`Decrease ${row.label} boxes`}
-                                      >
-                                        −
-                                      </button>
-
-                                      <span>{qty}</span>
-
-                                      <button
-                                        type="button"
-                                        onClick={() => changeBoxes(item, row.side, 1)}
-                                        disabled={busy}
-                                        aria-label={`Increase ${row.label} boxes`}
-                                      >
-                                        +
-                                      </button>
+                                    <div
+                                      className="lmi-cell lmi-cell-amount"
+                                      role="cell"
+                                      data-label="Amount"
+                                    >
+                                      {money(price * qty)}
                                     </div>
                                   </div>
-
-                                  <div
-                                    className="lmi-cell lmi-cell-amount"
-                                    role="cell"
-                                    data-label="Amount"
-                                  >
-                                    {money(price * qty)}
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-
-                          {hasPrescriber && (
-                            <div className="lmi-prescriber">
-                              <strong>Prescriber</strong>
-                              <p>
-                                {[
-                                  prescriber.doctorName,
-                                  prescriber.clinicName,
-                                  prescriber.city,
-                                  prescriber.phone,
-                                ]
-                                  .filter(Boolean)
-                                  .join(" · ")}
-                              </p>
+                                );
+                              })}
                             </div>
-                          )}
-                        </div>
 
-                        {/* ---------- CARD FOOTER ---------- */}
+                            {hasPrescriber && (
+                              <div className="lmi-prescriber">
+                                <strong>Prescriber</strong>
+                                <p>
+                                  {[
+                                    prescriber.doctorName,
+                                    prescriber.clinicName,
+                                    prescriber.city,
+                                    prescriber.phone,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          /* ---------- SIMPLE ROW (eyeglasses / sunglasses) ---------- */
+                          <div
+                            className="lmi-simple-row"
+                            style={{
+                              display: "grid",
+                              gridTemplateColumns: "1fr auto 1fr",
+                              alignItems: "center",
+                              gap: "16px",
+                              padding: "18px 30px",
+                              borderTop: "1px solid #e4e9e8",
+                            }}
+                          >
+                            <span style={{ fontSize: "15px", fontWeight: 600 }}>
+                              Quantity
+                            </span>
+
+                            <div className="lmi-qty">
+                              <button
+                                type="button"
+                                onClick={() => changeBoxes(item, "all", -1)}
+                                disabled={itemBoxes <= 1 || busy}
+                                aria-label={`Decrease ${item.name || "product"} quantity`}
+                              >
+                                −
+                              </button>
+
+                              <span>{itemBoxes}</span>
+
+                              <button
+                                type="button"
+                                onClick={() => changeBoxes(item, "all", 1)}
+                                disabled={busy}
+                                aria-label={`Increase ${item.name || "product"} quantity`}
+                              >
+                                +
+                              </button>
+                            </div>
+
+                            <span
+                              style={{
+                                justifySelf: "end",
+                                fontSize: "16px",
+                                fontWeight: 500,
+                              }}
+                            >
+                              {money(itemTotal)}
+                            </span>
+                          </div>
+                        )}
+
+                        {/* ---------- CARD FOOTER (all products) ---------- */}
                         <div className="lmi-item-foot">
                           <span>{boxesSummary}</span>
                           <strong>{money(itemTotal)}</strong>
