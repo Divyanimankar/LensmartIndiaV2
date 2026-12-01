@@ -37,7 +37,7 @@ const discountOf = (product) =>
    PAGE
 ========================================= */
 
-function SunglassesContent({ products }) {
+function SunglassesContent({ products, collectionHtml, collectionFaqs }) {
   const searchParams = useSearchParams();
   const urlKey = searchParams.toString();
   const productsRef = useRef(null);
@@ -277,7 +277,16 @@ function SunglassesContent({ products }) {
             </div>
           </div>
 
-          <CollectionDescription type="sunglasses" products={products} />
+          <CollectionDescription
+            type="sunglasses"
+            products={products}
+            descriptionHtml={collectionHtml}
+            override={
+              collectionFaqs && collectionFaqs.length
+                ? { faqs: collectionFaqs }
+                : undefined
+            }
+          />
         </div>
       </section>
 
@@ -294,10 +303,18 @@ function SunglassesContent({ products }) {
   );
 }
 
-export default function SunglassesClient({ products = [] }) {
+export default function SunglassesClient({
+  products = [],
+  collectionHtml,
+  collectionFaqs = [],
+}) {
   return (
     <Suspense fallback={null}>
-      <SunglassesContent products={products} />
+      <SunglassesContent
+        products={products}
+        collectionHtml={collectionHtml}
+        collectionFaqs={collectionFaqs}
+      />
     </Suspense>
   );
 }

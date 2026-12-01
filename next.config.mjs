@@ -1,9 +1,40 @@
 // next.config.mjs
 
+/* Shopify pages: URL dikhega /pages/<name>, page wahi purana /<name> ka hai */
+const PAGE_SLUGS = [
+  "about-us",
+  "contact-us",
+  "how-to-order",
+  "prescription-guide",
+  "faq",
+  "shipping-delivery",
+  "return-refund",
+  "privacy-policy",
+  "terms-conditions",
+  "sale",
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   async redirects() {
     return [
+      /* purana /about-us -> naya /pages/about-us
+         (testing ke liye false; live jaane se pehle true kar dena) */
+      ...PAGE_SLUGS.map((slug) => ({
+        source: `/${slug}`,
+        destination: `/pages/${slug}`,
+        permanent: false,
+      })),
+
+      /* blog: /blog -> /blogs/news  ,  /blog/<handle> -> /blogs/news/<handle>
+         (testing ke liye false; live jaane se pehle true kar dena) */
+      { source: "/blog", destination: "/blogs/news", permanent: false },
+      {
+        source: "/blog/:slug",
+        destination: "/blogs/news/:slug",
+        permanent: false,
+      },
+
       {
         source: "/all-products",
         destination: "/collections/contact-lenses",
@@ -276,6 +307,16 @@ const nextConfig = {
 
   async rewrites() {
     const afterFiles = [
+      /* /pages/about-us par wahi purana /about-us page dikhega */
+      ...PAGE_SLUGS.map((slug) => ({
+        source: `/pages/${slug}`,
+        destination: `/${slug}`,
+      })),
+
+      /* /blogs/news par wahi purana /blog page, /blogs/news/<handle> par /blog/<handle> */
+      { source: "/blogs/news", destination: "/blog" },
+      { source: "/blogs/news/:slug", destination: "/blog/:slug" },
+
       {
         /* /collections/eyeglasses par wahi purana eyeglasses page dikhega */
         source: "/collections/eyeglasses",

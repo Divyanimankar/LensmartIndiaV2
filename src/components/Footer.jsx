@@ -265,19 +265,19 @@ export default function Footer() {
 
             <ul className="footer-links">
               <li>
-                <Link href="/about-us">About Us</Link>
+                <Link href="/pages/about-us">About Us</Link>
               </li>
 
               <li>
-                <Link href="/contact-us">Contact Us</Link>
+                <Link href="/pages/contact-us">Contact Us</Link>
               </li>
 
               <li>
-                <Link href="/sale">Sale</Link>
+                <Link href="/pages/sale">Sale</Link>
               </li>
 
               <li>
-                <Link href="/blog">Blogs</Link>
+                <Link href="/blogs/news">Blogs</Link>
               </li>
             </ul>
           </div>
@@ -321,23 +321,23 @@ export default function Footer() {
 
             <ul className="footer-links">
               <li>
-                <Link href="/how-to-order">How to order</Link>
+                <Link href="/pages/how-to-order">How to order</Link>
               </li>
 
               <li>
-                <Link href="/prescription-guide">Prescription guide</Link>
+                <Link href="/pages/prescription-guide">Prescription guide</Link>
               </li>
 
               <li>
-                <Link href="/faq">FAQs</Link>
+                <Link href="/pages/faq">FAQs</Link>
               </li>
 
               <li>
-                <Link href="/shipping-delivery">Shipping &amp; Delivery</Link>
+                <Link href="/pages/shipping-delivery">Shipping &amp; Delivery</Link>
               </li>
 
               <li>
-                <Link href="/return-refund">Return &amp; Refund</Link>
+                <Link href="/pages/return-refund">Return &amp; Refund</Link>
               </li>
             </ul>
           </div>
@@ -355,13 +355,13 @@ export default function Footer() {
           </p>
 
           <div className="footer-policy-links">
-            <Link href="/privacy-policy">
+            <Link href="/pages/privacy-policy">
               Privacy Policy
             </Link>
 
             <span>|</span>
 
-            <Link href="/terms-conditions">
+            <Link href="/pages/terms-conditions">
               Terms &amp; Conditions
             </Link>
           </div>

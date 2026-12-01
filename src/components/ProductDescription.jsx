@@ -47,6 +47,21 @@ const SIZE_NAMES = { S: "Small", M: "Medium", L: "Large", XL: "Extra Large" };
 const filled = (value) =>
   value !== undefined && value !== null && String(value).trim() !== "";
 
+/* Shopify product description (HTML): the page already has one H1,
+   so <h1> becomes <h2>, and empty paragraphs (big gaps) are removed */
+const cleanDescriptionHtml = (product) => {
+  const raw =
+    product.descriptionHtml || product.description_html || product.bodyHtml || "";
+
+  return filled(raw)
+    ? String(raw)
+        .replace(/<h1(\s|>)/gi, "<h2$1")
+        .replace(/<\/h1>/gi, "</h2>")
+        .replace(/<p[^>]*>(\s|&nbsp;|<br\s*\/?>)*<\/p>/gi, "")
+        .trim()
+    : "";
+};
+
 /* ---------- content for each product type ---------- */
 
 function buildContact({ product, storeName, lensKind, scheduleLabel, packLabel }) {
@@ -164,6 +179,7 @@ function buildGlasses({ product, productType, storeName, selectedSize }) {
 
   return {
     eyebrow: "ABOUT THE FRAME",
+    descriptionHtml: cleanDescriptionHtml(product),
     heading: `Buy ${product.name} Online in India`,
     intro: [
       <>
@@ -270,15 +286,12 @@ export default function ProductDescription({
   const headingId = `${baseId}-heading`;
 
   /* FAQs from Shopify "Product FAQs" (contact lenses only) */
-  const faqList =
-    productType === "contact-lenses"
-      ? (product.faqs || [])
-          .map((f) => ({
-            q: String(f?.question || f?.q || "").trim(),
-            a: String(f?.answer || f?.a || "").trim(),
-          }))
-          .filter((f) => f.q && f.a)
-      : [];
+  const faqList = (product.faqs || [])
+    .map((f) => ({
+      q: String(f?.question || f?.q || "").trim(),
+      a: String(f?.answer || f?.a || "").trim(),
+    }))
+    .filter((f) => f.q && f.a);
 
   const faqSchema = faqList.length
     ? JSON.stringify({
@@ -294,7 +307,7 @@ export default function ProductDescription({
 
   return (
     <section
-      className={`pd pd--${productType} ${className}`.trim()}
+      className={`pd pd--${productType} ${faqList.length ? "pd--has-faq" : ""} ${className}`.trim()}
       {...(content.descriptionHtml
         ? { "aria-label": "About the lenses" }
         : { "aria-labelledby": headingId })}
@@ -307,9 +320,9 @@ export default function ProductDescription({
         .pd-desc ul,.pd-desc ol{margin:0 0 12px;padding-left:20px}
         .pd-desc img{max-width:100%;height:auto}
         .pd-desc > :last-child{margin-bottom:0}
-        .pd--contact-lenses .pd-grid{margin-bottom:0;padding-bottom:0;min-height:0}
-        .pd--contact-lenses .pd-intro{margin-bottom:0;padding-bottom:0}
-        .pd--contact-lenses .pd-accordions{margin-bottom:0}
+        .pd--has-faq .pd-grid{margin-bottom:0;padding-bottom:0;min-height:0}
+        .pd--has-faq .pd-intro{margin-bottom:0;padding-bottom:0}
+        .pd--has-faq .pd-accordions{margin-bottom:0}
         .pd-faq{margin-top:40px;padding-top:0}
         .pd-faq-title{margin:0 0 12px;font-size:32px;font-weight:600;line-height:1.25}
         @media (max-width:640px){.pd-faq{margin-top:28px}.pd-faq-title{font-size:24px}}
@@ -329,10 +342,18 @@ export default function ProductDescription({
             <p className="pd-eyebrow">{content.eyebrow}</p>
 
             {content.descriptionHtml ? (
-              <div
-                className="pd-desc"
-                dangerouslySetInnerHTML={{ __html: content.descriptionHtml }}
-              />
+              <>
+                {/* Shopify text has no heading of its own -> show the default one */}
+                {!/^\s*<h[1-6][\s>]/i.test(content.descriptionHtml) && (
+                  <h2 className="pd-heading" id={headingId}>
+                    {content.heading}
+                  </h2>
+                )}
+                <div
+                  className="pd-desc"
+                  dangerouslySetInnerHTML={{ __html: content.descriptionHtml }}
+                />
+              </>
             ) : (
               <>
                 <h2 className="pd-heading" id={headingId}>

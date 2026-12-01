@@ -40,7 +40,7 @@ const SORT_OPTIONS = [
 
 
 
-function EyeglassesContent({ products }) {
+function EyeglassesContent({ products, collectionHtml, collectionFaqs }) {
 
 
   const searchParams = useSearchParams();
@@ -303,7 +303,16 @@ useEffect(() => {
             </button>
           </div> */}
 
-          <CollectionDescription type="eyeglasses" products={products} />
+          <CollectionDescription
+            type="eyeglasses"
+            products={products}
+            descriptionHtml={collectionHtml}
+            override={
+              collectionFaqs && collectionFaqs.length
+                ? { faqs: collectionFaqs }
+                : undefined
+            }
+          />
         </div>
       </section>
 
@@ -321,10 +330,18 @@ useEffect(() => {
   );
 }
 
-export default function EyeglassesClient({ products = [] }) {
+export default function EyeglassesClient({
+  products = [],
+  collectionHtml,
+  collectionFaqs = [],
+}) {
   return (
     <Suspense fallback={null}>
-      <EyeglassesContent products={products} />
+      <EyeglassesContent
+        products={products}
+        collectionHtml={collectionHtml}
+        collectionFaqs={collectionFaqs}
+      />
     </Suspense>
   );
 }
