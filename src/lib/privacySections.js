@@ -64,7 +64,7 @@ export async function getPrivacySections() {
         query: QUERY,
         variables: { handle: "privacy-policy" },
       }),
-      next: { revalidate: 300 },
+      next: { revalidate: 120 },
     });
 
     if (!res.ok) return null;

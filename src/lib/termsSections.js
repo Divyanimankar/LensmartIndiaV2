@@ -68,7 +68,7 @@ export async function getTermsSections() {
         "X-Shopify-Storefront-Access-Token": token,
       },
       body: JSON.stringify({ query: QUERY }),
-      next: { revalidate: 300 },
+      next: { revalidate: 120 },
     });
 
     if (!res.ok) return { handle: HANDLES[0], sections: null };

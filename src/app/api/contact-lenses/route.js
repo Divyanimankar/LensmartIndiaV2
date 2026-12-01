@@ -4,7 +4,7 @@ import { getContactLensProducts } from "@/lib/shopify-products";
 /* Contact-lens products from Shopify, for client components
    (e.g. the "Most loved contact lenses" slider on the home page). */
 
-export const revalidate = 300; // refresh from Shopify every 5 minutes
+export const revalidate = 120; // refresh from Shopify every 5 minutes
 
 export async function GET() {
   try {

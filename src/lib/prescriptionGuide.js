@@ -192,7 +192,7 @@ export async function getPrescriptionGuide() {
         query: QUERY,
         variables: { handle: "prescription-guide" },
       }),
-      next: { revalidate: 300 },
+      next: { revalidate: 120 },
     });
 
     if (!res.ok) return DEFAULT_CONTENT;

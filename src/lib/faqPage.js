@@ -242,7 +242,7 @@ export async function getFaqPage() {
         "X-Shopify-Storefront-Access-Token": token,
       },
       body: JSON.stringify({ query: QUERY, variables: { handle: "faq" } }),
-      next: { revalidate: 300 },
+      next: { revalidate: 120 },
     });
 
     if (!res.ok) return DEFAULT_CONTENT;

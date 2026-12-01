@@ -2,7 +2,7 @@ import AllProductsClient from "./AllProductsClient";
 import { getContactLensProducts } from "@/lib/shopify-products";
 import { storefront } from "@/lib/shopify-storefront";
 
-export const revalidate = 300;
+export const revalidate = 120;
 
 /* Shopify collection handle of the Contact Lenses collection */
 const COLLECTION_HANDLE = "contact-lenses";

@@ -10,7 +10,7 @@ export async function storefront(query, variables = {}) {
       "X-Shopify-Storefront-Access-Token": TOKEN,
     },
     body: JSON.stringify({ query, variables }),
-    next: { revalidate: 300 }, // cache for 5 minutes
+    next: { revalidate: 120 }, // cache for 5 minutes
   });
   if (!res.ok) throw new Error(`Storefront API error ${res.status}`);
   const json = await res.json();

@@ -184,7 +184,7 @@ export async function getShippingDelivery() {
         query: QUERY,
         variables: { handle: "shipping-delivery" },
       }),
-      next: { revalidate: 300 },
+      next: { revalidate: 120 },
     });
 
     if (!res.ok) return DEFAULT_CONTENT;

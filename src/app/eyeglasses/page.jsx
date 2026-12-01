@@ -2,7 +2,7 @@ import EyeglassesClient from "./EyeglassesClient";
 import { getEyeglassesProducts } from "@/lib/shopify-products";
 import { getCollectionContent } from "@/lib/collectionContent";
 
-export const revalidate = 300;
+export const revalidate = 120;
 
 /* Shopify collection handle of the Eyeglasses collection */
 const COLLECTION_HANDLE = "eyeglasses";

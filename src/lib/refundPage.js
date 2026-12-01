@@ -199,7 +199,7 @@ export async function getRefundPage() {
         query: QUERY,
         variables: { handle: "return-refund" },
       }),
-      next: { revalidate: 300 },
+      next: { revalidate: 120 },
     });
 
     if (!res.ok) return DEFAULT_CONTENT;
