@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+// import { useCallback, useEffect, useRef, useState } from "react";  // arrows comment hone se ab zaroorat nahi
 import Link from "next/link";
-import { useAutoAdvance } from "@/lib/motion";
+// import { useAutoAdvance } from "@/lib/motion";  // arrows/auto-advance comment
 import "../styles/shopByCategory.css";
 
 /*
@@ -13,12 +13,13 @@ const categories = [
   { id: 1, title: "Eyeglasses", image: "/images/categoryeyeglasses.png", link: "/eyeglasses" },
   { id: 2, title: "Sunglasses", image: "/images/categorysunglasses.png", link: "/sunglasses" },
   { id: 3, title: "Contact Lens", image: "/images/categorycontactlens.png", link: "/contact-lenses" },
-  { id: 4, title: "Special Power", image: "/images/categoryspecialpower.png", link: "/special-power" },
-  { id: 5, title: "Computer Glasses", image: "/images/categorycomputerglasses.png", link: "/computer-glasses" },
-  { id: 6, title: "Smart Glasses", image: "/images/categorysmartglasses.png", link: "/smart-glasses" },
+  // { id: 4, title: "Special Power", image: "/images/categoryspecialpower.png", link: "/special-power" },
+  // { id: 5, title: "Computer Glasses", image: "/images/categorycomputerglasses.png", link: "/computer-glasses" },
+  // { id: 6, title: "Smart Glasses", image: "/images/categorysmartglasses.png", link: "/smart-glasses" },
 ];
 
 export default function ShopByCategory() {
+  /* ---------- ARROWS + AUTO-ADVANCE (commented) ----------
   const sliderRef = useRef(null);
   const sectionRef = useRef(null);
   const [canPrev, setCanPrev] = useState(false);
@@ -39,7 +40,6 @@ export default function ShopByCategory() {
     return () => window.removeEventListener("resize", updateArrows);
   }, [updateArrows]);
 
-  /* ek click = ek card */
   const scrollByCard = useCallback((direction) => {
     const slider = sliderRef.current;
     if (!slider) return;
@@ -53,7 +53,6 @@ export default function ShopByCategory() {
     slider.scrollBy({ left: direction * step, behavior: "smooth" });
   }, []);
 
-  /* auto-advance: one card every 3 s, wrapping back to the start */
   const advance = useCallback(() => {
     const slider = sliderRef.current;
     if (!slider) return;
@@ -62,15 +61,17 @@ export default function ShopByCategory() {
     else scrollByCard(1);
   }, [scrollByCard]);
   useAutoAdvance(sectionRef, advance);
+  ---------------------------------------------------------- */
 
   return (
-    <section className="shop-category-section" ref={sectionRef}>
+    <section className="shop-category-section">
       <div className="shop-category-container">
 
-        {/* HEADING + ARROWS */}
+        {/* HEADING (center) + ARROWS (commented) */}
         <div className="shop-category-header">
           <h2 className="shop-category-heading">SHOP BY CATEGORY</h2>
 
+          {/*
           <div className="category-arrows">
             <button
               type="button"
@@ -96,14 +97,11 @@ export default function ShopByCategory() {
               </svg>
             </button>
           </div>
+          */}
         </div>
 
         {/* SLIDER */}
-        <div
-          ref={sliderRef}
-          className="shop-category-slider"
-          onScroll={updateArrows}
-        >
+        <div className="shop-category-slider">
           {categories.map((category) => (
             <Link
               href={category.link}

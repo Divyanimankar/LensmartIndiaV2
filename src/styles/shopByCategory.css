@@ -1,4 +1,3 @@
-
 /* ==========================================
    SHOP BY CATEGORY  (SLIDER, IMAGE ONLY)
 ========================================== */
@@ -27,19 +26,20 @@
 }
 
 /* ==========================================
-   HEADER  (heading left, arrows right)
+   HEADER  (heading center)
 ========================================== */
 
 .shop-category-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;          /* CHANGED: center */
   gap: 16px;
   margin-bottom: 28px;
 }
 
 .shop-category-heading {
   margin: 0;
+  text-align: center;               /* CHANGED: center */
   color: #111111;
   font-family: "Jost", sans-serif;
   font-size: 32px;
@@ -49,7 +49,7 @@
 }
 
 /* ==========================================
-   ARROWS
+   ARROWS  (JSX me commented hain, CSS safe rakhi hai)
 ========================================== */
 
 .category-arrows {
@@ -102,7 +102,8 @@
 
 /* ==========================================
    SLIDER
-   Desktop: 3 horizontal cards + next card ka thoda hissa
+   Desktop/Tablet: 3 barabar cards
+   Mobile: swipe slider
 ========================================== */
 
 .shop-category-slider {
@@ -130,7 +131,7 @@
 
 .shop-category-card {
   position: relative;
-  flex: 0 0 calc((100% - 40px) / 3.2);
+  flex: 1 1 0;                      /* CHANGED: 3 cards barabar width */
   min-width: 0;
 
   /* HORIZONTAL (landscape) card - images 4:3 ratio mein rakho, e.g. 1200x900 */
@@ -230,7 +231,7 @@
   .shop-category-header { margin-bottom: 24px; }
   .shop-category-slider { gap: 16px; }
   .shop-category-card {
-    flex: 0 0 calc((100% - 16px) / 2.3);
+    flex: 1 1 0;                    /* CHANGED: 3 cards barabar width */
     border-radius: 14px;
   }
 
@@ -269,3 +270,73 @@
   .shop-category-name-overlay,
   .category-arrow { transition: none; }
 }
+
+/* ==========================================
+   OVERRIDES: spacing, line remove, hover
+========================================== */
+
+/* 1) Heading ke upar ki chhoti line hatao */
+.shop-category-section::before,
+.shop-category-section::after,
+.shop-category-container::before,
+.shop-category-header::before,
+.shop-category-header::after,
+.shop-category-heading::before,
+.shop-category-heading::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* 2) Upar-neeche ka space kam */
+.shop-category-section {
+  padding-top: 28px !important;
+  padding-bottom: 32px !important;
+}
+
+.shop-category-header {
+  margin-top: 0 !important;
+  margin-bottom: 18px !important;
+  padding: 0 !important;
+}
+
+.shop-category-heading {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* 3) Box par mouse jaate hi hover (media query ke bina) */
+.shop-category-card {
+  cursor: pointer;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.shop-category-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.16);
+}
+
+.shop-category-card:hover .shop-category-image {
+  transform: scale(1.06) !important;
+}
+
+.shop-category-card:hover .shop-category-name-overlay {
+  opacity: 1 !important;
+  transform: translateY(0) !important;
+}
+
+@media (max-width: 1024px) {
+  .shop-category-section {
+    padding-top: 24px !important;
+    padding-bottom: 28px !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .shop-category-section {
+    padding-top: 20px !important;
+    padding-bottom: 24px !important;
+  }
+  .shop-category-header { margin-bottom: 14px !important; }
+}
+
+
