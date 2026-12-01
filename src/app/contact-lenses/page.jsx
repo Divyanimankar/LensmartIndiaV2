@@ -11,7 +11,12 @@ const COLLECTION_QUERY = `
 query ContactLensCollection($handle: String!) {
   collection(handle: $handle) {
     descriptionHtml
-    faqsField: metafield(namespace: "custom", key: "faqs") { value }
+    faqMeta: metafields(identifiers: [
+      { namespace: "custom", key: "collection_faqs" },
+      { namespace: "custom", key: "collection_faq" },
+      { namespace: "custom", key: "faqs" },
+      { namespace: "custom", key: "faq" }
+    ]) { key value }
   }
 }`;
 
@@ -25,11 +30,19 @@ async function getCollectionContent() {
     const collection = data?.collection;
     if (!collection) return { html: "", faqs: [] };
 
+    /* first FAQ metafield that has a value; accepts
+       {question, answer} or {q, a} */
     let faqs = [];
+    const raw = (collection.faqMeta || []).find((m) => m && m.value)?.value;
     try {
-      const parsed = JSON.parse(collection.faqsField?.value || "[]");
+      const parsed = JSON.parse(raw || "[]");
       if (Array.isArray(parsed)) {
-        faqs = parsed.filter((f) => f && f.q && f.a);
+        faqs = parsed
+          .map((f) => ({
+            q: f?.question || f?.q || "",
+            a: f?.answer || f?.a || "",
+          }))
+          .filter((f) => f.q && f.a);
       }
     } catch {}
 

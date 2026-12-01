@@ -84,7 +84,12 @@ function buildContact({ product, storeName, lensKind, scheduleLabel, packLabel }
   const rawHtml =
     product.descriptionHtml || product.description_html || product.bodyHtml || "";
   const descriptionHtml = filled(rawHtml)
-    ? String(rawHtml).replace(/<h1(\s|>)/gi, "<h2$1").replace(/<\/h1>/gi, "</h2>")
+    ? String(rawHtml)
+        .replace(/<h1(\s|>)/gi, "<h2$1")
+        .replace(/<\/h1>/gi, "</h2>")
+        /* remove empty paragraphs (they create big gaps) */
+        .replace(/<p[^>]*>(\s|&nbsp;|<br\s*\/?>)*<\/p>/gi, "")
+        .trim()
     : "";
 
   return {
@@ -264,6 +269,29 @@ export default function ProductDescription({
 
   const headingId = `${baseId}-heading`;
 
+  /* FAQs from Shopify "Product FAQs" (contact lenses only) */
+  const faqList =
+    productType === "contact-lenses"
+      ? (product.faqs || [])
+          .map((f) => ({
+            q: String(f?.question || f?.q || "").trim(),
+            a: String(f?.answer || f?.a || "").trim(),
+          }))
+          .filter((f) => f.q && f.a)
+      : [];
+
+  const faqSchema = faqList.length
+    ? JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: faqList.map(({ q, a }) => ({
+          "@type": "Question",
+          name: q,
+          acceptedAnswer: { "@type": "Answer", text: a },
+        })),
+      }).replace(/</g, "\\u003c")
+    : "";
+
   return (
     <section
       className={`pd pd--${productType} ${className}`.trim()}
@@ -278,6 +306,20 @@ export default function ProductDescription({
         .pd-desc p{margin:0 0 12px}
         .pd-desc ul,.pd-desc ol{margin:0 0 12px;padding-left:20px}
         .pd-desc img{max-width:100%;height:auto}
+        .pd-desc > :last-child{margin-bottom:0}
+        .pd--contact-lenses .pd-grid{margin-bottom:0;padding-bottom:0;min-height:0}
+        .pd--contact-lenses .pd-intro{margin-bottom:0;padding-bottom:0}
+        .pd--contact-lenses .pd-accordions{margin-bottom:0}
+        .pd-faq{margin-top:40px;padding-top:0}
+        .pd-faq-title{margin:0 0 12px;font-size:32px;font-weight:600;line-height:1.25}
+        @media (max-width:640px){.pd-faq{margin-top:28px}.pd-faq-title{font-size:24px}}
+        .pd-faq .pd-item{margin:0}
+        .pd-faq details > summary{list-style:none;cursor:pointer}
+        .pd-faq details > summary::-webkit-details-marker{display:none}
+        .pd-faq .pd-faq-minus{display:none}
+        .pd-faq details[open] .pd-faq-plus{display:none}
+        .pd-faq details[open] .pd-faq-minus{display:inline}
+        .pd-faq .pd-faq-answer{margin:0 0 14px}
       `}</style>
       <div className="pd-inner">
         <div className="pd-grid">
@@ -375,6 +417,37 @@ export default function ProductDescription({
             })}
           </div>
         </div>
+
+        {/* FAQ — straight after the About section */}
+        {faqList.length > 0 && (
+          <div className="pd-faq">
+            <h2 className="pd-item-title pd-faq-title">
+              FAQ&apos;s
+            </h2>
+
+            {faqList.map(({ q, a }) => (
+              <div className="pd-item" key={q}>
+                <details>
+                  <summary className="pd-trigger">
+                    <span>{q}</span>
+                    <span className="pd-icon pd-faq-plus" aria-hidden="true">
+                      +
+                    </span>
+                    <span className="pd-icon pd-faq-minus" aria-hidden="true">
+                      −
+                    </span>
+                  </summary>
+                  <p className="pd-text pd-faq-answer">{a}</p>
+                </details>
+              </div>
+            ))}
+
+            <script
+              type="application/ld+json"
+              dangerouslySetInnerHTML={{ __html: faqSchema }}
+            />
+          </div>
+        )}
       </div>
     </section>
   );

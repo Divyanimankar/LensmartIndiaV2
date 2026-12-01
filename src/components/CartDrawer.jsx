@@ -159,7 +159,6 @@ export default function CartDrawer() {
 
                 <div className="clp-drawer-item-total">
                   <span>Qty: {qty}</span>
-                  <strong>{inr(unit * qty)}</strong>
                 </div>
               </div>
             );
