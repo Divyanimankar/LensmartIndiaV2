@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "../styles/faq.css";
 
-const faqData = [
+/* Default questions: shown while loading, and if Shopify has none.
+   Real questions come from Shopify: Content > Metaobjects > Homepage Faq */
+const DEFAULT_FAQS = [
   {
     question: "What is your return policy?",
     answer:
@@ -12,9 +14,7 @@ const faqData = [
   {
     question: "How do I choose the right contact lenses?",
     answer:
-  "Choose contact lenses based on your prescription, lifestyle, wearing schedule, and comfort. An eye-care professional can help you find the right type and fit for your eyes."
-    // answer:
-    //   "You can explore frames by shape, style, size, and category to find an option that suits your preferences.",
+      "Choose contact lenses based on your prescription, lifestyle, wearing schedule, and comfort. An eye-care professional can help you find the right type and fit for your eyes.",
   },
   {
     question: "How can I order contact lenses?",
@@ -34,7 +34,28 @@ const faqData = [
 ];
 
 export default function FAQ() {
+  const [faqs, setFaqs] = useState(DEFAULT_FAQS);
   const [activeIndex, setActiveIndex] = useState(0);
+
+  /* get the questions from Shopify */
+  useEffect(() => {
+    let cancelled = false;
+
+    fetch("/api/homepage-faq")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data?.faqs) && data.faqs.length > 0) {
+          setFaqs(data.faqs);
+        }
+      })
+      .catch(() => {
+        /* keep the default questions */
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const toggleFAQ = (index) => {
     setActiveIndex(activeIndex === index ? null : index);
@@ -43,7 +64,6 @@ export default function FAQ() {
   return (
     <section className="faq-section">
       <div className="faq-container">
-
         {/* LEFT IMAGE */}
         <div className="faq-image-box">
           <img
@@ -55,19 +75,16 @@ export default function FAQ() {
 
         {/* RIGHT FAQ CARD */}
         <div className="faq-card">
-
-          <h2 className="faq-heading">
-            Do you have questions?
-          </h2>
+          <h2 className="faq-heading">Do you have questions?</h2>
 
           <div className="faq-list">
-            {faqData.map((item, index) => {
+            {faqs.map((item, index) => {
               const isOpen = activeIndex === index;
 
               return (
                 <div
                   className={`faq-item ${isOpen ? "active" : ""}`}
-                  key={index}
+                  key={`${index}-${item.question}`}
                 >
                   <button
                     type="button"
@@ -88,16 +105,13 @@ export default function FAQ() {
 
                   <div className="faq-answer-wrapper">
                     <div className="faq-answer-inner">
-                      <p className="faq-answer">
-                        {item.answer}
-                      </p>
+                      <p className="faq-answer">{item.answer}</p>
                     </div>
                   </div>
                 </div>
               );
             })}
           </div>
-
         </div>
       </div>
     </section>
