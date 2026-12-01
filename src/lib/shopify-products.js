@@ -18,9 +18,11 @@ const RX_IDS = [
   })
   .join(", ");
 
+/* variants: first one is still the default variant (variantId),
+   all of them are used to build the colour list for colour lenses */
 const QUERY = `
 query Products($after: String) {
-  products(first: 100, after: $after) {
+  products(first: 50, after: $after) {
     pageInfo { hasNextPage endCursor }
     nodes {
       id
@@ -31,7 +33,16 @@ query Products($after: String) {
       tags
       description
       availableForSale
-      variants(first: 1) { nodes { id availableForSale } }
+      variants(first: 30) {
+        nodes {
+          id
+          availableForSale
+          price { amount }
+          compareAtPrice { amount }
+          selectedOptions { name value }
+          image { url }
+        }
+      }
       featuredImage { url altText }
       images(first: 6) { nodes { url altText } }
       priceRange { minVariantPrice { amount currencyCode } }
@@ -58,7 +69,7 @@ const getAllNodes = cache(async () => {
   const nodes = [];
   let after = null;
 
-  for (let page = 0; page < 20; page++) {
+  for (let page = 0; page < 40; page++) {
     const data = await storefront(QUERY, { after });
     nodes.push(...data.products.nodes);
 
@@ -74,13 +85,58 @@ const isType = (node, pattern) => pattern.test(node.productType || "");
 const SUNGLASSES = /sun\s*glass/i;
 const EYEGLASSES = /eye\s*glass|spectacle|frame/i;
 
+/* ---------- colour variants (colour contact lenses) ----------
+   Shopify option named "Color" / "Colour" / "Shade" -> one entry per colour:
+   { name, image, variantId, price, oldPrice, available }
+   If a colour has more variants (e.g. also Power), the first available
+   variant of that colour is used. Products with no colour option -> []. */
+const COLOR_OPTION = /^(colou?rs?|shades?)$/i;
+
+function buildColorVariants(node) {
+  const variants = node.variants?.nodes || [];
+  const byColor = new Map();
+
+  for (const variant of variants) {
+    const option = (variant.selectedOptions || []).find((o) =>
+      COLOR_OPTION.test(String(o.name || "").trim()),
+    );
+    if (!option || !option.value) continue;
+
+    const entry = {
+      name: option.value,
+      image: variant.image?.url || "",
+      variantId: variant.id,
+      price: Number(variant.price?.amount || 0),
+      oldPrice: variant.compareAtPrice?.amount
+        ? Number(variant.compareAtPrice.amount)
+        : null,
+      available: Boolean(variant.availableForSale),
+    };
+
+    const previous = byColor.get(option.value);
+
+    if (!previous) {
+      byColor.set(option.value, entry);
+    } else if (!previous.available && entry.available) {
+      byColor.set(option.value, entry);
+    } else if (!previous.image && entry.image && previous.available === entry.available) {
+      byColor.set(option.value, entry);
+    }
+  }
+
+  return [...byColor.values()];
+}
+
 /* Contact lenses = everything that is NOT sunglasses / eyeglasses. */
 export const getContactLensProducts = cache(async () => {
   const nodes = await getAllNodes();
 
   return nodes
     .filter((n) => !isType(n, SUNGLASSES) && !isType(n, EYEGLASSES))
-    .map(mapProduct);
+    .map((n) => ({
+      ...mapProduct(n),
+      colorVariants: buildColorVariants(n),
+    }));
 });
 
 /* Raw sunglasses nodes. */
@@ -94,7 +150,6 @@ export const getSunglassesProducts = cache(async () => {
   const nodes = await getSunglassesNodes();
   return nodes.map(mapSunglass);
 });
-
 
 /* Eyeglasses: same Shopify fields as sunglasses, so the same mappers are used. */
 export const getEyeglassesProducts = cache(async () => {
@@ -162,11 +217,7 @@ export const getEyeglassesDetail = cache(async (handle) => {
   return mapSunglassDetail(node);
 });
 
-/* ---------- contact lens details page: extra fields for ONE product ----------
-   details     <- metaobject "Contact Lenses Product Details"
-                  (custom.contact_lenses_product_details)
-   designedFor <- rich text "Contacts Designed For" (custom.contacts_designed_for)
-   faqs        <- custom.product_faqs                                          */
+/* ---------- contact lens details page: extra fields for ONE product ---------- */
 const EXTRAS_QUERY = `
 query ContactExtras($handle: String!) {
   product(handle: $handle) {

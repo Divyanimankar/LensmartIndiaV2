@@ -11,9 +11,6 @@ import { addToCart as addToShopifyCart, removeCartItem } from "@/lib/cartClient"
 
 /* =========================
    SLUG
-   Data file mein slug ho to wahi use hoga, warna yahin banta hai.
-   "Air Optix Plus HydraGlyde" + "3 Pack"
-     -> "air-optix-plus-hydraglyde-contact-lenses-3-pack"
 ========================= */
 
 const slugify = (text) =>
@@ -26,13 +23,10 @@ const slugify = (text) =>
 const getSlug = (item) =>
   item.slug || slugify(`${item.name} contact lenses ${item.pack || ""}`);
 
-/* products ab Shopify se props mein aate hain (page.jsx) */
-
 /* =========================
    STATIC OPTIONS
 ========================= */
 
-/* defaults: sirf tab use hote hain jab Shopify metafield mein options na ho */
 const DEFAULT_MINUS = Array.from(
   { length: 48 },
   (_, i) => `-${((i + 1) * 0.25).toFixed(2)}`,
@@ -49,7 +43,6 @@ const DEFAULT_CYL = ["-0.75", "-1.25", "-1.75", "-2.25", "-2.75"];
 const DEFAULT_AXIS = Array.from({ length: 18 }, (_, i) => String((i + 1) * 10));
 const DEFAULT_ADD = ["Low", "Medium", "High"];
 
-/* product.rx (Shopify metafield) se dropdown options; kuch na ho to default */
 const pickList = (list, fallback) =>
   Array.isArray(list) && list.length > 0 ? list : fallback;
 
@@ -77,12 +70,10 @@ const emptyEye = {
   add: "",
 };
 
-/* fields that are copied when "Same prescription for both eyes" is ticked */
 const RX_KEYS = ["power", "bc", "dia", "cyl", "axis", "add", "qty"];
 
 const formatINR = (value) => `₹${Number(value || 0).toLocaleString("en-IN")}`;
 
-/* "30 Pack" / "Pack of 30" / "30 Lenses"  ->  "30 lenses/box" */
 const formatPack = (pack) => {
   if (pack === null || pack === undefined) return "";
 
@@ -95,18 +86,71 @@ const formatPack = (pack) => {
   return text.replace(/\bpacks?\b/i, "lenses/box");
 };
 
-/* words that describe the lens power type, not the replacement schedule */
 const POWER_TYPE_WORDS = /^(spherical|toric|multifocal)$/i;
 
-/* cart item key Shopify route se aati hai */
 const cartItemKey = (item) => item.key;
+
+/* COLOR: image string ya { src } dono chalenge */
+const toSrc = (img) => (img && typeof img === "object" ? img.src : img);
+
+// COLOR: naam se rang  <-- yahan se paste karein
+// COLOR: naam se rang (naam match hone par gola dikhega, warna sirf naam)
+// COLOR: naam ke andar keyword milne par gola dikhega
+// lamba (specific) naam pehle, taaki "sterling gray" pehle match ho
+const COLOR_KEYWORDS = [
+  /* shades: specific naam hamesha pehle */
+  ["sterling gray", "#8e9196"],
+  ["dark green", "#14532d"],
+  ["light green", "#86efac"],
+  ["dark brown", "#3f2a1d"],
+  ["light brown", "#a47551"],
+  ["dark blue", "#1e3a8a"],
+  ["light blue", "#93c5fd"],
+  ["dark grey", "#4b5563"],
+  ["dark gray", "#4b5563"],
+  ["light grey", "#d1d5db"],
+  ["light gray", "#d1d5db"],
+  ["dark hazel", "#6b4a1f"],
+  ["light hazel", "#c9a66b"],
+  ["dark pink", "#be185d"],
+  ["light pink", "#fbcfe8"],
+
+  /* baaki (pehle jaisi) */
+  ["sapphire", "#1e3a8a"],
+  ["turquoise", "#14b8a6"],
+  ["aqua", "#22d3ee"],
+  ["violet", "#7c3aed"],
+  ["amethyst", "#9f7aea"],
+  ["purple", "#7c3aed"],
+  ["honey", "#c9902b"],
+  ["hazel", "#8a6d3b"],
+  ["brown", "#6b4226"],
+  ["green", "#16a34a"],
+  ["emerald", "#059669"],
+  ["blue", "#2563eb"],
+  ["grey", "#8e9196"],
+  ["gray", "#8e9196"],
+  ["pink", "#f472b6"],
+  ["red", "#dc2626"],
+  ["black", "#111827"],
+  ["white", "#f3f4f6"],
+  ["gold", "#d4a017"],
+  ["amber", "#d97706"],
+  ["brilliant", "#1d4ed8"],
+  ["gemstone", "#059669"],
+];
+
+const colorHex = (name) => {
+  const text = String(name || "").trim().toLowerCase();
+  const found = COLOR_KEYWORDS.find(([key]) => text.includes(key));
+  return found ? found[1] : "";
+};
+/* =========================
+   PICKER  (used by EVERY dropdown)
+========================= */
 
 /* =========================
    PICKER  (used by EVERY dropdown)
-   - no `options` prop  -> SPH / Power: "−" and "+" columns, 0.00 on top
-   - `options` prop     -> single column list (CYL, AXIS, ADD, BC, DIA)
-   - desktop: popover  |  phone: bottom sheet (see CSS)
-   - keyboard: arrows move, Enter picks, Esc closes
 ========================= */
 
 function Picker({ id, value, onChange, title, options, powers, disabled }) {
@@ -123,7 +167,6 @@ function Picker({ id, value, onChange, title, options, powers, disabled }) {
   const listRef = useRef(null);
   const btnRef = useRef(null);
 
-  /* greyed-out picker can never stay open */
   useEffect(() => {
     if (disabled) setOpen(false);
   }, [disabled]);
@@ -148,7 +191,6 @@ function Picker({ id, value, onChange, title, options, powers, disabled }) {
     document.addEventListener("keydown", onKey);
     document.body.classList.add("clp-sheet-open");
 
-    /* bring the chosen value into view and focus it */
     const list = listRef.current;
     const active = list?.querySelector(".active");
 
@@ -237,7 +279,6 @@ function Picker({ id, value, onChange, title, options, powers, disabled }) {
             aria-label={popTitle}
             onKeyDown={onPopKey}
           >
-            {/* title + close: only visible in the phone bottom sheet */}
             <div className="clp-power-title">
               <span>{popTitle}</span>
 
@@ -341,8 +382,6 @@ function Picker({ id, value, onChange, title, options, powers, disabled }) {
   );
 }
 
-/* SPH / Power keeps its name; every other dropdown uses the same picker */
-
 function PowerPicker(props) {
   return <Picker {...props} />;
 }
@@ -362,13 +401,11 @@ export default function ContactLensProductDetails({
   const params = useParams();
   const productSlug = decodeURIComponent(String(params.slug || ""));
 
-  /* har Shopify product ke saath slug jod do */
   const products = useMemo(
     () => shopifyProducts.map((item) => ({ ...item, slug: getSlug(item) })),
     [shopifyProducts],
   );
 
-  /* slug se dhundo; purane /contact-lenses/1 links ke liye id se bhi */
   const product = useMemo(
     () =>
       products.find(
@@ -379,17 +416,13 @@ export default function ContactLensProductDetails({
 
   const productId = product ? Number(product.id) : null;
 
-  /* dropdown options: is product ke Shopify metafield se */
   const rxOptions = useMemo(() => buildRxOptions(product?.rx), [product]);
 
-  /* naye product ke hisaab se default BC / DIA (pehla option) */
   const makeEye = () => ({
     ...emptyEye,
     bc: rxOptions.bc[0] ?? emptyEye.bc,
     dia: rxOptions.dia[0] ?? emptyEye.dia,
   });
-
-  /* REDIRECT: /contact-lenses/1  ->  /contact-lenses/<slug> */
 
   useEffect(() => {
     if (product && productSlug !== product.slug) {
@@ -404,14 +437,11 @@ export default function ContactLensProductDetails({
     left: makeEye(),
   });
 
-  /* dusre product par jaane par prescription reset */
   useEffect(() => {
     setEyes({ right: makeEye(), left: makeEye() });
     setSameForBoth(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productId]);
-
-  /* SAME PRESCRIPTION FOR BOTH EYES */
 
   const [sameForBoth, setSameForBoth] = useState(false);
 
@@ -422,7 +452,6 @@ export default function ContactLensProductDetails({
         [side]: { ...previous[side], ...patch },
       };
 
-      /* while the checkbox is ticked, right-eye changes flow to left eye */
       if (sameForBoth && side === "right") {
         const rxPatch = {};
 
@@ -452,45 +481,62 @@ export default function ContactLensProductDetails({
     }
   };
 
+  /* COLOR — Shopify colour variants (product.colorVariants) */
+
+  const colors = useMemo(
+    () => (Array.isArray(product?.colorVariants) ? product.colorVariants : []),
+    [product],
+  );
+
+  const [selectedColor, setSelectedColor] = useState(0);
+
+  /* naya product khule to pehla available colour select ho */
+  useEffect(() => {
+    const firstAvailable = colors.findIndex((c) => c.available !== false);
+    setSelectedColor(firstAvailable >= 0 ? firstAvailable : 0);
+  }, [productId, colors]);
+
+  const activeColor = colors[selectedColor] || null;
+
   /* PRESCRIPTION */
 
   const [prescriptionMode, setPrescriptionMode] = useState("manual");
   const [prescriptionFile, setPrescriptionFile] = useState(null);
 
   const [rxUrl, setRxUrl] = useState("");
-const [rxUploading, setRxUploading] = useState(false);
-const [rxError, setRxError] = useState("");
+  const [rxUploading, setRxUploading] = useState(false);
+  const [rxError, setRxError] = useState("");
 
-const handleRxFile = async (file) => {
-  if (!file) return;
+  const handleRxFile = async (file) => {
+    if (!file) return;
 
-  if (file.size > 5 * 1024 * 1024) {
-    setRxError("File must be under 5 MB.");
-    return;
-  }
+    if (file.size > 5 * 1024 * 1024) {
+      setRxError("File must be under 5 MB.");
+      return;
+    }
 
-  setPrescriptionFile(file);
-  setRxUrl("");
-  setRxError("");
-  setRxUploading(true);
+    setPrescriptionFile(file);
+    setRxUrl("");
+    setRxError("");
+    setRxUploading(true);
 
-  try {
-    const fd = new FormData();
-    fd.append("file", file);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
 
-    const res = await fetch("/api/prescription", { method: "POST", body: fd });
-    const data = await res.json();
+      const res = await fetch("/api/prescription", { method: "POST", body: fd });
+      const data = await res.json();
 
-    if (!res.ok || !data.url) throw new Error(data.error || "Upload failed");
+      if (!res.ok || !data.url) throw new Error(data.error || "Upload failed");
 
-    setRxUrl(data.url);
-  } catch (error) {
-    setRxError(error.message || "Upload failed. Please try again.");
-    setPrescriptionFile(null);
-  } finally {
-    setRxUploading(false);
-  }
-};
+      setRxUrl(data.url);
+    } catch (error) {
+      setRxError(error.message || "Upload failed. Please try again.");
+      setPrescriptionFile(null);
+    } finally {
+      setRxUploading(false);
+    }
+  };
 
   /* PRESCRIBER */
 
@@ -505,9 +551,7 @@ const handleRxFile = async (file) => {
   const [wishlist, setWishlist] = useState([]);
   const [isWishlisted, setIsWishlisted] = useState(false);
 
-  /* CART DRAWER
-     drawerItems  = saare cart products (latest sabse upar)
-     latestKey    = abhi add kiya hua product (highlight ke liye) */
+  /* CART DRAWER */
 
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
   const [drawerItems, setDrawerItems] = useState([]);
@@ -523,8 +567,6 @@ const handleRxFile = async (file) => {
     const timer = setTimeout(() => setToast(""), 2400);
     return () => clearTimeout(timer);
   }, [toast]);
-
-  /* LOCK PAGE SCROLL + ESC TO CLOSE WHILE DRAWER IS OPEN */
 
   useEffect(() => {
     if (!cartDrawerOpen) return;
@@ -544,28 +586,36 @@ const handleRxFile = async (file) => {
     };
   }, [cartDrawerOpen]);
 
-  /* PRODUCT GALLERY */
+  /* PRODUCT GALLERY (COLOR: selected colour ki image pehle) */
 
   const [activeImage, setActiveImage] = useState(0);
 
   const gallery = useMemo(() => {
     if (!product) return [];
 
-    const toSrc = (img) => (img && typeof img === "object" ? img.src : img);
+    const base =
+      Array.isArray(product.images) && product.images.length > 0
+        ? product.images.map(toSrc)
+        : [];
 
-    // product.images ho to wahi, warna same image 3 baar
-    if (Array.isArray(product.images) && product.images.length > 0) {
-      return product.images.map(toSrc);
+    const colorSrc = activeColor?.image ? toSrc(activeColor.image) : "";
+
+    if (colorSrc) {
+      return [colorSrc, ...base].filter(
+        (src, index, all) => src && all.indexOf(src) === index,
+      );
     }
+
+    if (base.length > 0) return base;
 
     const single = toSrc(product.image);
     return single ? [single, single, single] : [];
-  }, [product]);
+  }, [product, activeColor]);
 
-  /* naya product khulne par pehli image se shuru */
+  /* naya product ya naya colour -> pehli image se shuru */
   useEffect(() => {
     setActiveImage(0);
-  }, [productId]);
+  }, [productId, selectedColor]);
 
   /* LOAD WISHLIST */
 
@@ -660,7 +710,6 @@ const handleRxFile = async (file) => {
       ? "Multifocal"
       : "Spherical";
 
-  /* "Daily", "Monthly" ... (older data keeps it in product.type) */
   const rawSchedule =
     product.replacementSchedule ||
     product.schedule ||
@@ -671,15 +720,17 @@ const handleRxFile = async (file) => {
   const scheduleLabel = rawSchedule ? String(rawSchedule).trim() : "";
   const packLabel = formatPack(product.pack);
 
-  /* PRICE */
+  /* PRICE (COLOR: colour select ho to us variant ka price) */
 
-  const currentPrice =
-    product.price !== null && product.price !== undefined
+  const currentPrice = activeColor
+    ? Number(activeColor.price || 0)
+    : product.price !== null && product.price !== undefined
       ? Number(product.price)
       : Number(product.oldPrice || 0);
 
-  const oldPrice =
-    product.oldPrice !== null && product.oldPrice !== undefined
+  const oldPrice = activeColor
+    ? activeColor.oldPrice
+    : product.oldPrice !== null && product.oldPrice !== undefined
       ? Number(product.oldPrice)
       : null;
 
@@ -820,7 +871,18 @@ const handleRxFile = async (file) => {
       return;
     }
 
-    /* MANUAL VALIDATION */
+    /* COLOR validation */
+    if (colors.length > 0) {
+      if (!activeColor) {
+        alert("Please select a color.");
+        return;
+      }
+
+      if (activeColor.available === false) {
+        alert(`${activeColor.name} is currently out of stock.`);
+        return;
+      }
+    }
 
     if (prescriptionMode === "manual") {
       const checks = [
@@ -853,18 +915,16 @@ const handleRxFile = async (file) => {
       }
     }
 
-    /* UPLOAD VALIDATION */
-
     if (prescriptionMode === "upload") {
-  if (rxUploading) {
-    alert("Your prescription is still uploading. Please wait a moment.");
-    return;
-  }
-  if (!prescriptionFile || !rxUrl) {
-    alert("Please upload your prescription.");
-    return;
-  }
-}
+      if (rxUploading) {
+        alert("Your prescription is still uploading. Please wait a moment.");
+        return;
+      }
+      if (!prescriptionFile || !rxUrl) {
+        alert("Please upload your prescription.");
+        return;
+      }
+    }
 
     setAdding(true);
 
@@ -884,7 +944,9 @@ const handleRxFile = async (file) => {
 
       const cartProduct = {
         id: product.id,
-        variantId: product.variantId,
+        /* COLOR: selected colour ka variant */
+        variantId: activeColor?.variantId || product.variantId,
+        color: activeColor?.name || "",
         productType: "contact-lens",
         name: product.name,
         category: "Contact Lens",
@@ -892,6 +954,7 @@ const handleRxFile = async (file) => {
         manufacturer: product.manufacturer || "",
         type: product.type || "",
         pack: product.pack || "",
+        image: activeColor?.image || product.image,
         lensKind,
         rightEye: buildEye(right, rightBoxes),
         leftEye: buildEye(left, leftBoxes),
@@ -906,10 +969,8 @@ const handleRxFile = async (file) => {
         link: `/contact-lenses/${product.slug}`,
       };
 
-      /* Shopify cart me add (same product dobara add ho to purani entry replace) */
       const data = await addToShopifyCart(cartProduct);
 
-      /* drawer: saare products, latest sabse upar */
       setDrawerItems([...(data.items || [])]);
       setLatestKey(data.addedKey || "");
       setCartDrawerOpen(true);
@@ -954,8 +1015,6 @@ const handleRxFile = async (file) => {
         }`}
         key={side}
       >
-        {/* HEAD */}
-
         <div className="clp-eye-card-head">
           <h3>
             <span className={`clp-eye-dot ${side}`} />
@@ -974,11 +1033,7 @@ const handleRxFile = async (file) => {
           </label>
         </div>
 
-        {/* FIELDS */}
-
         <div className="clp-fields">
-          {/* SPH / POWER */}
-
           <div
             className={`clp-field ${
               isToric || isMultifocal ? "span-3" : "span-6"
@@ -998,8 +1053,6 @@ const handleRxFile = async (file) => {
             />
           </div>
 
-          {/* CYL */}
-
           {isToric && (
             <div className="clp-field span-3">
               <label className="clp-field-label" htmlFor={`${side}-cyl`}>
@@ -1016,8 +1069,6 @@ const handleRxFile = async (file) => {
               />
             </div>
           )}
-
-          {/* ADD */}
 
           {isMultifocal && (
             <div className="clp-field span-3">
@@ -1036,8 +1087,6 @@ const handleRxFile = async (file) => {
             </div>
           )}
 
-          {/* AXIS */}
-
           {isToric && (
             <div className="clp-field span-2">
               <label className="clp-field-label" htmlFor={`${side}-axis`}>
@@ -1055,8 +1104,6 @@ const handleRxFile = async (file) => {
             </div>
           )}
 
-          {/* BC */}
-
           <div className={`clp-field ${isToric ? "span-2" : "span-3"}`}>
             <label className="clp-field-label" htmlFor={`${side}-bc`}>
               BC
@@ -1071,8 +1118,6 @@ const handleRxFile = async (file) => {
               options={rxOptions.bc}
             />
           </div>
-
-          {/* DIA */}
 
           <div className={`clp-field ${isToric ? "span-2" : "span-3"}`}>
             <label className="clp-field-label" htmlFor={`${side}-dia`}>
@@ -1089,8 +1134,6 @@ const handleRxFile = async (file) => {
             />
           </div>
         </div>
-
-        {/* BOXES */}
 
         <div className="clp-eye-boxes">
           <span className="clp-field-label">Boxes</span>
@@ -1133,7 +1176,6 @@ const handleRxFile = async (file) => {
   ========================= */
 
   const renderDrawerRx = (item) => {
-    /* contact-lens ke alawa koi aur product ho to sirf quantity dikhao */
     if (!item.rightEye && !item.leftEye) {
       return (
         <p className="clp-drawer-simple-qty">
@@ -1206,9 +1248,7 @@ const handleRxFile = async (file) => {
     );
   };
 
-  /* =========================
-     CART DRAWER — TOTALS (saare products ka)
-  ========================= */
+  /* CART DRAWER — TOTALS */
 
   const drawerTotals = drawerItems.reduce(
     (acc, item) => {
@@ -1247,10 +1287,10 @@ const handleRxFile = async (file) => {
           <Link href="/all-products">Contact Lenses</Link>
           <span>/</span>
           <span>
-  {product.name}
-  {(product.packSize || product.pack) &&
-    ` (${product.packSize || product.pack})`}
-</span>
+            {product.name}
+            {(product.packSize || product.pack) &&
+              ` (${product.packSize || product.pack})`}
+          </span>
         </nav>
       </div>
 
@@ -1283,7 +1323,9 @@ const handleRxFile = async (file) => {
 
                 <img
                   src={gallery[activeImage] || gallery[0]}
-                  alt={product.name}
+                  alt={
+                    activeColor ? `${product.name} - ${activeColor.name}` : product.name
+                  }
                   className="clp-product-image"
                 />
               </div>
@@ -1341,13 +1383,13 @@ const handleRxFile = async (file) => {
               )}
 
               <h1>
-  {product.name}
-  {(product.packSize || product.pack) && (
-    <span className="clp-title-pack">
-      {" "}({product.packSize || product.pack})
-    </span>
-  )}
-</h1>
+                {product.name}
+                {(product.packSize || product.pack) && (
+                  <span className="clp-title-pack">
+                    {" "}({product.packSize || product.pack})
+                  </span>
+                )}
+              </h1>
 
               {/* PRICE */}
 
@@ -1390,6 +1432,45 @@ const handleRxFile = async (file) => {
                   </li>
                 )}
               </ul>
+
+              {/* COLOR SELECTOR */}
+
+{colors.length > 0 && (
+  <div className="clp-colors">
+    <div className="clp-colors-head">
+      <span className="clp-colors-title">Color</span>
+      <span className="clp-colors-selected">
+        {activeColor?.name}
+        {activeColor?.available === false && " (Out of stock)"}
+      </span>
+    </div>
+
+    <div className="clp-color-list" role="radiogroup" aria-label="Lens color">
+      {colors.map((color, index) => {
+        const hex = colorHex(color.name);
+
+        return (
+          <button
+      type="button"
+      key={color.name}
+      role="radio"
+      aria-checked={selectedColor === index}
+      title={
+        color.available === false ? `${color.name} (Out of stock)` : color.name
+      }
+      className={`clp-color ${selectedColor === index ? "active" : ""} ${
+        color.available === false ? "oos" : ""
+      }`}
+      onClick={() => setSelectedColor(index)}
+    >
+      {hex && <span className="clp-color-dot" style={{ background: hex }} />}
+      <span className="clp-color-name">{color.name}</span>
+    </button>
+        );
+      })}
+    </div>
+  </div>
+)}
 
               <div className="clp-buy-box">
                 {/* PRESCRIPTION BANNER */}
@@ -1458,7 +1539,7 @@ const handleRxFile = async (file) => {
                   </label>
                 )}
 
-                {/* MANUAL PRESCRIPTION — EYE CARDS (with boxes inside) */}
+                {/* MANUAL PRESCRIPTION — EYE CARDS */}
 
                 {prescriptionMode === "manual" && (
                   <div className="clp-eye-cards">
@@ -1477,7 +1558,9 @@ const handleRxFile = async (file) => {
                           type="file"
                           id="prescription-file"
                           accept=".jpg,.jpeg,.png,.pdf"
-                          onChange={(event) => handleRxFile(event.target.files?.[0] || null)}
+                          onChange={(event) =>
+                            handleRxFile(event.target.files?.[0] || null)
+                          }
                         />
 
                         <label htmlFor="prescription-file">
@@ -1488,13 +1571,18 @@ const handleRxFile = async (file) => {
                           <strong>Upload Prescription</strong>
                           <span>JPG, PNG or PDF</span>
                         </label>
+
                         {rxError && (
-  <p style={{ color: "#dc2626", fontSize: "13px", marginTop: "8px" }}>
-    {rxError}
-  </p>
-)}
-
-
+                          <p
+                            style={{
+                              color: "#dc2626",
+                              fontSize: "13px",
+                              marginTop: "8px",
+                            }}
+                          >
+                            {rxError}
+                          </p>
+                        )}
                       </div>
                     ) : (
                       <div className="clp-upload-done">
@@ -1507,11 +1595,11 @@ const handleRxFile = async (file) => {
 
                           <div className="clp-upload-done-text">
                             <strong>
-  {rxUploading
-    ? "Uploading your prescription..."
-    : "You have uploaded your prescription"}
-</strong>
-<p>{prescriptionFile.name}</p>
+                              {rxUploading
+                                ? "Uploading your prescription..."
+                                : "You have uploaded your prescription"}
+                            </strong>
+                            <p>{prescriptionFile.name}</p>
                           </div>
                         </div>
 
@@ -1520,10 +1608,10 @@ const handleRxFile = async (file) => {
                             type="button"
                             className="clp-upload-remove"
                             onClick={() => {
-  setPrescriptionFile(null);
-  setRxUrl("");
-  setRxError("");
-}}
+                              setPrescriptionFile(null);
+                              setRxUrl("");
+                              setRxError("");
+                            }}
                           >
                             Remove and add new
                           </button>
@@ -1538,9 +1626,6 @@ const handleRxFile = async (file) => {
                         </div>
                       </div>
                     )}
-
-                    {/* In upload mode the eye cards are hidden,
-                      so boxes are shown here */}
 
                     <div className="clp-eye-cards">
                       {["right", "left"].map((side) => {
@@ -1698,10 +1783,14 @@ const handleRxFile = async (file) => {
                     type="button"
                     className="clp-add-cart"
                     onClick={addToCart}
-                    disabled={adding}
+                    disabled={adding || activeColor?.available === false}
                   >
                     <strong>
-                      {adding ? "Adding..." : "Add prescription to cart"}
+                      {adding
+                        ? "Adding..."
+                        : activeColor?.available === false
+                          ? "Out of stock"
+                          : "Add prescription to cart"}
                     </strong>
 
                     <span>
@@ -1757,9 +1846,7 @@ const handleRxFile = async (file) => {
         defaultReviews={95}
       />
 
-      {/* =========================
-          CART DRAWER
-      ========================= */}
+      {/* CART DRAWER */}
 
       {cartDrawerOpen && drawerItems.length > 0 && (
         <>
@@ -1774,8 +1861,6 @@ const handleRxFile = async (file) => {
             aria-modal="true"
             aria-label="Added to cart"
           >
-            {/* HEADER */}
-
             <div className="clp-cart-drawer-header">
               <div className="clp-cart-drawer-title">
                 <span className="clp-cart-drawer-tick" aria-hidden="true">
@@ -1802,8 +1887,6 @@ const handleRxFile = async (file) => {
               </button>
             </div>
 
-            {/* BODY — saare products, latest sabse upar */}
-
             <div className="clp-cart-drawer-body">
               {drawerItems.map((item, index) => {
                 const key = cartItemKey(item);
@@ -1819,8 +1902,6 @@ const handleRxFile = async (file) => {
                     className={`clp-drawer-item ${isLatest ? "latest" : ""}`}
                     key={`${key}-${index}`}
                   >
-                    {/* PRODUCT */}
-
                     <div className="clp-drawer-product">
                       <div className="clp-drawer-image">
                         <img
@@ -1846,11 +1927,15 @@ const handleRxFile = async (file) => {
                               {off}% OFF
                             </span>
                           )}
-
-                          
                         </div>
 
                         <div className="clp-drawer-tags">
+                          {item.color && (
+                            <span className="clp-drawer-pack">
+                              {item.color}
+                            </span>
+                          )}
+
                           {item.pack && (
                             <span className="clp-drawer-pack">
                               {formatPack(item.pack)}
@@ -1877,15 +1962,11 @@ const handleRxFile = async (file) => {
                       </button>
                     </div>
 
-                    {/* PRESCRIPTION */}
-
                     <div className="clp-drawer-section">
                       <h4>Prescription</h4>
 
                       {renderDrawerRx(item)}
                     </div>
-
-                    {/* ITEM TOTAL */}
 
                     <div className="clp-drawer-item-total">
                       <span>
@@ -1900,8 +1981,6 @@ const handleRxFile = async (file) => {
                   </div>
                 );
               })}
-
-              {/* PRICE BREAKDOWN (saare products ka) */}
 
               <div className="clp-drawer-breakdown">
                 <div>
@@ -1924,8 +2003,6 @@ const handleRxFile = async (file) => {
                 )}
               </div>
             </div>
-
-            {/* FOOTER */}
 
             <div className="clp-cart-drawer-footer">
               <div className="clp-drawer-subtotal">
