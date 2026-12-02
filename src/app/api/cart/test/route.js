@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 /* SIRF LOCAL TEST — go-live se pehle delete karna.
    Local: http://localhost:3000/api/cart/test
-   Live:  https://lensmartindia.com/api/cart/test?key=<CART_TEST_KEY> */
+   Live:  https://wwwlensmartindia.com/api/cart/test?key=<CART_TEST_KEY> */
 
 export async function GET(request) {
   /* live site par sirf tab chalega jab URL me ?key=... Vercel ke CART_TEST_KEY se match kare */

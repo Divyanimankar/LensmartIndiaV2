@@ -1,6 +1,6 @@
 // import { sunglassesProducts } from "../../../data/sunglassesProducts";
 
-// const SITE_URL = "https://lensmartindia.com";
+// const SITE_URL = "https://wwwlensmartindia.com";
 
 // export async function generateMetadata({ params }) {
 //   const { id } = await params;
