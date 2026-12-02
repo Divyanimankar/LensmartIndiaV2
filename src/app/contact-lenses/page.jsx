@@ -1,11 +1,33 @@
 import AllProductsClient from "./AllProductsClient";
 import { getContactLensProducts } from "@/lib/shopify-products";
 import { storefront } from "@/lib/shopify-storefront";
+import { getCollectionSeo } from "@/lib/shopify-seo";
 
 export const revalidate = 120;
 
 /* Shopify collection handle of the Contact Lenses collection */
 const COLLECTION_HANDLE = "contact-lenses";
+
+
+/* ---------- SEO: title + description come from Shopify
+   (Collections > contact-lenses > Search engine listing).
+   Canonical is the public /collections/contact-lenses URL. ---------- */
+export async function generateMetadata() {
+  const seo = await getCollectionSeo(COLLECTION_HANDLE);
+  const title = seo.title || "Buy Contact Lenses Online | LensMartIndia";
+  const description =
+    seo.description ||
+    "Shop daily and monthly contact lenses from trusted brands at LensMart India.";
+  const url = `/collections/${COLLECTION_HANDLE}`;
+
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: url },
+    openGraph: { title, description, url, type: "website" },
+    twitter: { card: "summary_large_image", title, description },
+  };
+}
 
 const COLLECTION_QUERY = `
 query ContactLensCollection($handle: String!) {
