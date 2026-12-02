@@ -35,7 +35,7 @@ import "../styles/lm/ux.css";
 
 
 export const metadata = {
-  metadataBase: new URL("https://lensmartindia.com"),
+  metadataBase: new URL("https://www.lensmartindia.com"),
 
   title: {
     default: "LensMartIndia | Contact Lenses, Eyeglasses & Sunglasses",

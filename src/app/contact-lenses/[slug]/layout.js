@@ -48,7 +48,7 @@
 
 import { allProducts } from "../../../data/allProducts";
 
-const SITE_URL = "https://lensmartindia.com";
+const SITE_URL = "https://www.lensmartindia.com";
 
 /* page.jsx wala same slug logic */
 const slugify = (text) =>

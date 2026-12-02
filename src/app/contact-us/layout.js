@@ -10,7 +10,7 @@ export const metadata = {
     title: "Contact Us",
     description:
       "Get in touch with LensMartIndia for product information, order assistance and delivery-related questions.",
-    url: "https://lensmartindia.com/contact-us",
+    url: "https://www.lensmartindia.com/contact-us",
     type: "website",
   },
 };

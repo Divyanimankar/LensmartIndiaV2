@@ -18,7 +18,7 @@ import { getProductSeo } from "@/lib/shopify-seo";
 
 export const revalidate = 300;
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://lensmartindia.com").replace(/\/+$/, "");
+const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.lensmartindia.com").replace(/\/+$/, "");
 const BRAND_NAME = "LensMartIndia";
 
 /* description 155 akshar tak (Google itna hi dikhata hai) */

@@ -11,7 +11,7 @@ const DOMAIN = process.env.SHOPIFY_STORE_DOMAIN; // e.g. your-store.myshopify.co
 const TOKEN = process.env.SHOPIFY_STOREFRONT_TOKEN;
 const API_VERSION = process.env.SHOPIFY_STOREFRONT_API_VERSION || "2026-10";
 export const BLOG_HANDLE = process.env.SHOPIFY_BLOG_HANDLE || "news";
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://lensmartindia.com";
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.lensmartindia.com";
 
 // Cache time in seconds.
 //   0   = no caching: every page load fetches fresh data from Shopify (new posts show on refresh).

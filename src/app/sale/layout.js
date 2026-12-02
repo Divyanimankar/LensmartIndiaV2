@@ -9,7 +9,7 @@ export const metadata = {
     title: "Eyewear Sale & Offers",
     description:
       "Discover available offers on contact lenses, eyeglasses and sunglasses at LensMartIndia.",
-    url: "https://lensmartindia.com/sale",
+    url: "https://www.lensmartindia.com/sale",
     type: "website",
   },
 };

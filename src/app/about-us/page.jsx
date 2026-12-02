@@ -26,7 +26,7 @@ export async function generateMetadata() {
     openGraph: {
       title,
       description,
-      url: "https://lensmartindia.com/about-us",
+      url: "https://www.lensmartindia.com/about-us",
       type: "website",
     },
   };

@@ -10,7 +10,7 @@ export const metadata = {
     title: "Eye Care Blog & Eyewear Guides",
     description:
       "Read helpful articles on contact lens care, eyeglasses, sunglasses and eye health at LensMartIndia.",
-    url: "https://lensmartindia.com/blog",
+    url: "https://www.lensmartindia.com/blog",
     type: "website",
   },
 };

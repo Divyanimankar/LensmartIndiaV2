@@ -17,7 +17,7 @@ import { getGlassesExtras } from "@/lib/shopify-glasses-extras";
 
 export const revalidate = 120;
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://lensmartindia.com").replace(/\/+$/, "");
+const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.lensmartindia.com").replace(/\/+$/, "");
 const BRAND_NAME = "LensMartIndia";
 
 /* description 155 akshar tak (Google itna hi dikhata hai) */

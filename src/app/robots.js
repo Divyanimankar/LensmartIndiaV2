@@ -1,6 +1,6 @@
 
 const SITE_URL = (
-  process.env.SITE_URL || "https://lensmartindia.com"
+  process.env.SITE_URL || "https://www.lensmartindia.com"
 ).replace(/\/+$/, "");
 
 export default function robots() {
