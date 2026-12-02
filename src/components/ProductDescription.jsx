@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { useRouter } from "next/navigation";
 import RichText from "@/components/RichText";
 import "../styles/productDescription.css";
 
@@ -275,6 +276,28 @@ export default function ProductDescription({
 }) {
   const baseId = useId();
   const [openId, setOpenId] = useState(defaultOpen);
+  const router = useRouter();
+
+  /* Shopify me data badalke is tab par wapas aane par page naya data le leta hai
+     (har 15 second me ek baar se zyada nahi) */
+  useEffect(() => {
+    let last = Date.now();
+
+    const refresh = () => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - last < 15000) return;
+      last = Date.now();
+      router.refresh();
+    };
+
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [router]);
 
   if (!product) return null;
 
