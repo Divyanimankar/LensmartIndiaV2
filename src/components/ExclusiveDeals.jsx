@@ -529,13 +529,13 @@ export default function ExclusiveDeals() {
             EXCLUSIVE DEALS
           </h2>
 
-          <Link
+          {/* <Link
             href="/offers"
             className="exclusive-view-all"
           >
             View All
             <span>›</span>
-          </Link>
+          </Link> */}
         </div>
 
         {/* SLIDER */}

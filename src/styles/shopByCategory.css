@@ -339,4 +339,12 @@
   .shop-category-header { margin-bottom: 14px !important; }
 }
 
-
+/* Heading ke upar chhoti line (Exclusive Deals jaisi) */
+.shop-category-heading::before {
+  content: "";
+  display: block;
+  width: 48px;
+  height: 1px;
+  background: #b08d57;
+  margin: 0 auto 22px;
+}
