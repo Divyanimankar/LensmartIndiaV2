@@ -13,8 +13,10 @@ import {
   getContactLensProducts,
   getContactLensExtras,
 } from "@/lib/shopify-products";
+import { getGlassesExtras } from "@/lib/shopify-glasses-extras";
+import { getProductSeo } from "@/lib/shopify-seo";
 
-export const revalidate = 120;
+export const revalidate = 300;
 
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://lensmartindia.com").replace(/\/+$/, "");
 const BRAND_NAME = "LensMartIndia";
@@ -85,18 +87,27 @@ export async function generateMetadata({ params }) {
       ? `${product.name} (${product.pack})`
       : product.name;
 
-  const title = `${fullName} | Buy Online at ${BRAND_NAME}`;
+  /* SEO title + meta description written in Shopify
+     (Products > Search engine listing). If they are empty,
+     the old automatic text is used. */
+  const seo = await getProductSeo(product.slug || handle);
 
-  const description = shorten(
-    product.description ||
-      `Buy ${fullName} ${NOUN[kind]}${product.brand ? ` by ${product.brand}` : ""} online at ${BRAND_NAME}. 100% genuine products and secure checkout.`,
-  );
+  const title =
+    seo.title || `${fullName} | Buy Online at ${BRAND_NAME}`;
+
+  const description =
+    seo.description ||
+    shorten(
+      product.description ||
+        `Buy ${fullName} ${NOUN[kind]}${product.brand ? ` by ${product.brand}` : ""} online at ${BRAND_NAME}. 100% genuine products and secure checkout.`,
+    );
 
   const url = `${SITE}/products/${product.slug || handle}`;
   const image = product.images?.[0] || product.image;
 
   return {
-    title,
+    /* "absolute" = show exactly this title (no extra site name added) */
+    title: { absolute: title },
     description,
     alternates: { canonical: url },
     openGraph: {
@@ -173,22 +184,34 @@ export default async function ProductPage({ params }) {
 
   /* ---------- Eyeglasses ---------- */
   if (kind === "eyeglasses") {
-    const products = await getEyeglassesProducts();
+    const [products, extras] = await Promise.all([
+      getEyeglassesProducts(),
+      getGlassesExtras(handle),
+    ]);
     return (
       <>
         {jsonLdScript}
-        <EyeglassesProductDetails product={product} products={products} />
+        <EyeglassesProductDetails
+          product={{ ...product, ...extras }}
+          products={products}
+        />
       </>
     );
   }
 
   /* ---------- Sunglasses ---------- */
   if (kind === "sunglasses") {
-    const products = await getSunglassesProducts();
+    const [products, extras] = await Promise.all([
+      getSunglassesProducts(),
+      getGlassesExtras(handle),
+    ]);
     return (
       <>
         {jsonLdScript}
-        <SunglassesProductDetails product={product} products={products} />
+        <SunglassesProductDetails
+          product={{ ...product, ...extras }}
+          products={products}
+        />
       </>
     );
   }
