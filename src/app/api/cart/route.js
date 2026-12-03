@@ -170,6 +170,9 @@ function linesFor(item) {
   const set = newSetId();
   const type = text(item.productType) || "item";
 
+  /* colour: frames "selectedColor" bhejte hain, contact lens page "color" */
+  const colour = text(item.selectedColor || item.color);
+
   /* hidden data: cart page ko dobara banane ke kaam aata hai */
   const meta = JSON.stringify({
     id: item.id,
@@ -180,7 +183,7 @@ function linesFor(item) {
     pack: item.pack || "",
     lensKind: item.lensKind || "",
     category: item.category || "",
-    color: item.selectedColor || "",
+    color: colour,
     size: item.selectedSize || "",
     mode: item.prescriptionMode || "",
     file: item.prescriptionFileName || "",
@@ -212,6 +215,7 @@ function linesFor(item) {
         attributes: [
           ...visible([
             ["Eye", label],
+            ["Colour", colour],
             ["Power", manual ? eye.power : ""],
             ["CYL", manual ? eye.cyl : ""],
             ["Axis", manual ? eye.axis : ""],
@@ -242,7 +246,7 @@ function linesFor(item) {
         quantity: clampQty(item.quantity),
         attributes: [
           ...visible([
-            ["Colour", item.selectedColor],
+            ["Colour", colour],
             ["Size", item.selectedSize],
           ]),
           ...hidden,
@@ -312,6 +316,12 @@ function mapCart(cart) {
       lineIds: rows.map((row) => row.line.id),
     };
 
+    /* colour: pehle saved value, warna variant ka Color option (purane cart items ke liye) */
+    const optionColour = (merch.selectedOptions || []).find((o) =>
+      /colou?r/i.test(o.name || ""),
+    )?.value;
+    const colour = text(meta.color || attrs.Colour || optionColour);
+
     const isContact = rows.some(({ attrs: a }) => a.Eye);
 
     if (isContact) {
@@ -350,6 +360,8 @@ function mapCart(cart) {
 
       items.push({
         ...base,
+        color: colour,
+        selectedColor: colour,
         rightEye,
         leftEye,
         prescriber: meta.prescriber || {},
@@ -365,7 +377,8 @@ function mapCart(cart) {
 
     items.push({
       ...base,
-      selectedColor: meta.color || attrs.Colour || "",
+      color: colour,
+      selectedColor: colour,
       selectedSize: meta.size || attrs.Size || "",
       selectedLens: null,
       quantity: line.quantity,
