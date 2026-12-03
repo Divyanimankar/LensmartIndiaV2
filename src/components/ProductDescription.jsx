@@ -164,6 +164,11 @@ function buildGlasses({ product, productType, storeName, selectedSize }) {
   const hasCare =
     care && (care.cleaning || care.maintenance || care.storage);
 
+  /* Lens Specifications (Shopify "Lens Details" metaobject): [label, value] rows */
+  const lensRows = (Array.isArray(product.lensDetails) ? product.lensDetails : [])
+    .map((row) => [row?.label, row?.value])
+    .filter(([label, value]) => filled(label) && filled(value));
+
   /* "This Rectangle frame from VOGUE is made of Acetate." — only the parts we have */
   const facts = [
     filled(product.shape) && `${product.shape} frame`,
@@ -205,6 +210,15 @@ function buildGlasses({ product, productType, storeName, selectedSize }) {
           ["Temple Length", mm(fd.templeLength)],
         ],
       },
+      ...(lensRows.length
+        ? [
+            {
+              id: "lens-specs",
+              title: "Lens Specifications",
+              specs: lensRows,
+            },
+          ]
+        : []),
       {
         id: "size",
         title: "Size & Fit",
