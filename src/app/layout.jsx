@@ -8,6 +8,7 @@ import CartDrawer from "@/components/CartDrawer";
 import MotionProvider from "@/components/MotionProvider";
 import WishlistSync from "@/components/WishlistSync";
 import CartSync from "@/components/CartSync";
+import ShopifyAnalytics from "@/components/ShopifyAnalytics";
 
 /* LensMart premium design system — loaded last so it layers over the
    component stylesheets. Order matters: tokens → base → motion → surfaces. */
@@ -80,6 +81,7 @@ export default function RootLayout({ children }) {
         </a>
 
         {/* login ke baad wishlist + cart ko Shopify se sync karta hai (har page par ek hi baar) */}
+        <ShopifyAnalytics shopId={process.env.SHOPIFY_SHOP_ID} />
         <WishlistSync />
         <CartSync />
 
