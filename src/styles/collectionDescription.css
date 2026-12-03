@@ -65,7 +65,7 @@
 /* ---------- intro copy ---------- */
 
 .collection-desc__intro-copy {
-  max-width: 68ch;
+  max-width: 820px;
 }
 
 .collection-desc__intro-copy p {
@@ -253,3 +253,4 @@
     transition: none;
   }
 }
+
