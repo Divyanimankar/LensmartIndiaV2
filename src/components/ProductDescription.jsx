@@ -336,11 +336,15 @@ export default function ProductDescription({
         : { "aria-labelledby": headingId })}
     >
       <style>{`
-        .pd-desc{font-size:15px;line-height:1.7;color:inherit}
-        .pd-desc h2{font-size:26px;line-height:1.25;margin:0 0 14px}
-        .pd-desc h3{font-size:17px;line-height:1.3;margin:22px 0 8px}
-        .pd-desc p{margin:0 0 12px}
-        .pd-desc ul,.pd-desc ol{margin:0 0 12px;padding-left:20px}
+        .pd-desc{font-size:15px;line-height:1.75;color:inherit;text-align:justify;text-justify:inter-word;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:break-word}
+        .pd-desc h2{font-size:26px;line-height:1.25;margin:0 0 16px;text-align:left;-webkit-hyphens:none;hyphens:none}
+        .pd-desc h3{font-size:17px;line-height:1.3;margin:24px 0 8px;text-align:left;-webkit-hyphens:none;hyphens:none}
+        .pd-desc p{margin:0 0 14px}
+        .pd-desc p > strong:only-child{display:block;margin-top:24px;font-size:16px;line-height:1.3;text-align:left;-webkit-hyphens:none;hyphens:none}
+        .pd-desc ul,.pd-desc ol{margin:0 0 16px;padding-left:22px}
+        .pd-desc li{margin:0 0 8px;padding-left:2px}
+        .pd-desc li:last-child{margin-bottom:0}
+        @media (max-width:640px){.pd-desc{font-size:14.5px;line-height:1.7}.pd-desc h2{font-size:24px}}
         .pd-desc img{max-width:100%;height:auto}
         .pd-desc > :last-child{margin-bottom:0}
         .pd--has-faq .pd-grid{margin-bottom:0;padding-bottom:0;min-height:0}
