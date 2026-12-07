@@ -23,6 +23,7 @@ export const dynamic = "force-dynamic";
 ========================================================= */
 
 const COOKIE = "lm_cart";
+const BUYER = "lm_cart_buyer"; /* kaunsa cart ID customer se jud chuka */
 const SYNCED = "lm_cart_synced"; /* kaunsa cart ID customer metafield me save ho chuka */
 const API_VERSION = "2025-01";
 
@@ -106,6 +107,15 @@ const M_UPDATE = `mutation CartUpdate($cartId: ID!, $lines: [CartLineUpdateInput
 
 const M_REMOVE = `mutation CartRemove($cartId: ID!, $lineIds: [ID!]!) {
   cartLinesRemove(cartId: $cartId, lineIds: $lineIds) { cart { ${CART_FIELDS} } userErrors { message } }
+}`;
+
+/* login customer ko cart se jodo (checkout par email pehle se bhara aata hai,
+   aur abandoned checkout customer ke naam se Shopify me dikhta hai) */
+const M_BUYER = `mutation CartBuyer($cartId: ID!, $buyerIdentity: CartBuyerIdentityInput!) {
+  cartBuyerIdentityUpdate(cartId: $cartId, buyerIdentity: $buyerIdentity) {
+    cart { ${CART_FIELDS} }
+    userErrors { message }
+  }
 }`;
 
 /* userErrors ho to throw karo */
@@ -523,6 +533,39 @@ async function syncSavedCart(id) {
   await markSynced(id);
 }
 
+/* login hai to cart ko customer se jodo (har cart ke liye sirf ek baar).
+   Fail ho to cart normal chalta rahe, bas log me error dikhta hai. */
+async function attachBuyer(cart) {
+  if (!cart?.id) return cart;
+
+  const store = await cookies();
+  if (store.get(BUYER)?.value === cart.id) return cart;
+
+  const token = await getAccessToken();
+  if (!token) return cart;
+
+  try {
+    const data = await shopify(M_BUYER, {
+      cartId: cart.id,
+      buyerIdentity: { customerAccessToken: token },
+    });
+    const updated = unwrap(data.cartBuyerIdentityUpdate);
+
+    store.set(BUYER, cart.id, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 30,
+    });
+
+    return updated || cart;
+  } catch (error) {
+    console.error("Cart buyer identity error:", error?.message || error);
+    return cart;
+  }
+}
+
 const linesOfSet = (cart, key) =>
   (cart?.lines?.nodes || []).filter((line) => attrMap(line)._set === key);
 
@@ -701,6 +744,7 @@ export async function POST(request) {
       const store = await cookies();
       store.delete(COOKIE);
       store.delete(SYNCED);
+      store.delete(BUYER);
       result = { cart: null };
     } else if (action === "get") {
       let cart;
@@ -723,6 +767,11 @@ export async function POST(request) {
       result = await actionRemove(cartId, body);
     } else {
       return NextResponse.json({ error: "Unknown action." }, { status: 400 });
+    }
+
+    /* login hai to cart ko customer se jodo (get par bhi, purane carts ke liye) */
+    if (loggedIn && action !== "clear" && result.cart?.id) {
+      result.cart = await attachBuyer(result.cart);
     }
 
     /* add/update/remove ke baad cart ID customer ke naam save */
