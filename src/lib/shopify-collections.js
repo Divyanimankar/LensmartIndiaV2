@@ -1,23 +1,3 @@
-// import { cache } from "react";
-// import { storefront } from "./shopify-storefront";
-
-// const QUERY = `
-// query Collection($handle: String!) {
-//   collection(handle: $handle) {
-//     id
-//     handle
-//     title
-//     description
-//     descriptionHtml
-//   }
-// }`;
-
-// export const getCollection = cache(async (handle) => {
-//   if (!handle) return null;
-//   const data = await storefront(QUERY, { handle });
-//   return data.collection || null;
-// });
-
 import { cache } from "react";
 import { storefront } from "./shopify-storefront";
 import { getHandleCandidates } from "@/data/collectionHandles";
@@ -78,4 +58,45 @@ export const getCollectionFor = cache(async (type, slug) => {
     if (found) return found;
   }
   return null;
+});
+
+/* ---------------------------------------------------------
+   Shopify collection ke andar ke products (sirf ID list).
+   Collection nahi mili / error -> null (page purane tareeke se chalega)
+--------------------------------------------------------- */
+const PRODUCTS_QUERY = `
+  query CollectionProducts($handle: String!, $after: String) {
+    collection(handle: $handle) {
+      products(first: 100, after: $after) {
+        pageInfo { hasNextPage endCursor }
+        nodes { id }
+      }
+    }
+  }
+`;
+
+export const getCollectionProductIds = cache(async (handle) => {
+  if (!handle) return null;
+
+  try {
+    const ids = [];
+    let after = null;
+
+    for (let page = 0; page < 20; page++) {
+      const data = await storefront(PRODUCTS_QUERY, { handle, after });
+      const list = data?.collection?.products;
+
+      if (!list) return null;
+
+      ids.push(...list.nodes.map((n) => n.id));
+
+      if (!list.pageInfo.hasNextPage) break;
+      after = list.pageInfo.endCursor;
+    }
+
+    return ids;
+  } catch (error) {
+    console.error("getCollectionProductIds failed:", handle, error);
+    return null;
+  }
 });

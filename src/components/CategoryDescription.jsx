@@ -16,9 +16,10 @@ export default function CategoryDescription({
   descriptionHtml,
   faqs = [],
   products = [],
+  preFiltered = false,
 }) {
-  // products prop se (Shopify), sirf isi page ke
-  const scoped = filterProductsFor(products, type, slug);
+  // preFiltered: products pehle se Shopify collection ke hain, dobara filter nahi
+  const scoped = preFiltered ? products : filterProductsFor(products, type, slug);
 
   const override = {
     ...getCatalogContent(type, slug, name),

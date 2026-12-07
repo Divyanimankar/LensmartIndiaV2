@@ -1,5 +1,17 @@
 // next.config.mjs
 
+/* ---------------------------------------------------------
+   false = 307 (temporary) — testing ke liye
+   Live jaane se pehle  true  kar dena  => 301 (permanent, SEO ke liye)
+--------------------------------------------------------- */
+const PERMANENT = false;
+
+const redirect = (source, destination) => ({
+  source,
+  destination,
+  permanent: PERMANENT,
+});
+
 /* Shopify pages: URL dikhega /pages/<name>, page wahi purana /<name> ka hai */
 const PAGE_SLUGS = [
   "about-us",
@@ -14,20 +26,136 @@ const PAGE_SLUGS = [
   "sale",
 ];
 
+/* =========================================================
+   COLLECTION URLs
+   Public URL  = Shopify collection handle  (/collections/<handle>)
+   Page        = site ka andar wala purana route (rewrite)
+   Purane URLs = Shopify handle par redirect
+
+   NOTE: Shopify handles list: /api/collections-list (7 Dec 2026)
+========================================================= */
+
+const SUN_SHAPES = [
+  "square", "rectangle", "round", "oval", "cat-eye", "geometric",
+  "aviator", "butterfly", "hexagon", "navigator", "octagon", "pilot",
+  /* Shopify me abhi collection nahi: wayfarer-sunglasses, sports-sunglasses */
+  "wayfarer", "sports",
+];
+
+const EYE_SHAPES = [
+  "square", "rectangle", "round", "oval", "cat-eye", "butterfly",
+  "hexagon", "pilot", "wayfarer",
+];
+
+/* [site ka andar wala naam, Shopify handle ka prefix] */
+const CATEGORIES = [
+  ["women", "womens"],
+  ["men", "mens"],
+  ["kids", "kids"],
+  ["unisex", "unisex"],
+];
+
+/* Shopify me nahi hain, sirf site me */
+const SITE_ONLY_CATEGORIES = ["new-arrivals", "bestsellers"];
+
+const SUN_BRANDS = [
+  "idee", "idee-young", "irus", "police", "fila", "guess", "furla", "roberto-cavalli",
+];
+
+const EYE_BRANDS = [
+  "idee", "idee-young", "irus", "fila", "guess", "ana-hickmann", "furla",
+];
+
+/* { handle: Shopify handle, page: andar wala route } */
+const ROUTES = [
+  /* main pages */
+  { handle: "eyeglasses", page: "/eyeglasses" },
+  { handle: "sunglasses", page: "/sunglasses" },
+  { handle: "contact-lenses", page: "/contact-lenses" },
+
+  /* lens type */
+  { handle: "daily-disposable-contact-lenses", page: "/lens-type/daily" },
+  { handle: "weekly-disposable-contact-lenses", page: "/lens-type/weekly" },
+  { handle: "monthly-disposable-contact-lenses", page: "/lens-type/monthly" },
+  { handle: "multifocal-contact-lenses-for-presbyopia", page: "/lens-type/multifocal" },
+  { handle: "toric-contact-lenses-for-astigmatism", page: "/lens-type/toric" },
+  { handle: "colour-contact-lenses", page: "/lens-type/color" },
+
+  /* sunglasses */
+  ...CATEGORIES.map(([page, prefix]) => ({
+    handle: `${prefix}-sunglasses`,
+    page: `/sunglasses/category/${page}`,
+  })),
+  ...SITE_ONLY_CATEGORIES.map((c) => ({
+    handle: `${c}-sunglasses`,
+    page: `/sunglasses/category/${c}`,
+  })),
+  ...SUN_SHAPES.map((s) => ({
+    handle: `${s}-sunglasses`,
+    page: `/sunglasses/shape/${s}`,
+  })),
+  ...SUN_BRANDS.map((b) => ({
+    handle: `${b}-sunglasses`,
+    page: `/sunglasses/brand/${b}`,
+  })),
+
+  /* eyeglasses */
+  ...CATEGORIES.map(([page, prefix]) => ({
+    handle: `${prefix}-eyeglasses`,
+    page: `/eyeglasses/category/${page}`,
+  })),
+  ...SITE_ONLY_CATEGORIES.map((c) => ({
+    handle: `${c}-eyeglasses`,
+    page: `/eyeglasses/category/${c}`,
+  })),
+  ...EYE_SHAPES.map((s) => ({
+    handle: `${s}-eyeglasses`,
+    page: `/eyeglasses/shape/${s}`,
+  })),
+  ...EYE_BRANDS.map((b) => ({
+    handle: `${b}-eyeglasses`,
+    page: `/eyeglasses/brand/${b}`,
+  })),
+];
+
+/* purane / galat URL  ->  sahi Shopify handle */
+const OLD_COLLECTION_URLS = [
+  /* women / men: pehle "women-" tha, Shopify me "womens-" hai */
+  ["women-sunglasses", "womens-sunglasses"],
+  ["men-sunglasses", "mens-sunglasses"],
+  ["women-eyeglasses", "womens-eyeglasses"],
+  ["men-eyeglasses", "mens-eyeglasses"],
+
+  /* lens type */
+  ["multifocal-contact-lenses", "multifocal-contact-lenses-for-presbyopia"],
+  ["toric-contact-lenses", "toric-contact-lenses-for-astigmatism"],
+  ["color-contact-lenses", "colour-contact-lenses"],
+
+  /* brand / manufacturer */
+  ["bausch-plus-lomb", "bausch-lomb"],
+  ["johnson-johnson", "acuvue"],
+  ["precision1", "precision1-contact-lenses-by-alcon"],
+];
+
+/* /brands/<x> aur /manufacturer/<x> jinka slug Shopify handle se alag hai */
+const OLD_BRAND_URLS = [
+  ["/manufacturer/bausch-plus-lomb", "/collections/bausch-lomb"],
+  ["/manufacturer/johnson-johnson", "/collections/acuvue"],
+  ["/brands/precision1", "/collections/precision1-contact-lenses-by-alcon"],
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   async redirects() {
     return [
-      /* purana /about-us -> naya /pages/about-us
-         (testing ke liye false; live jaane se pehle true kar dena) */
+      /* purana /about-us -> naya /pages/about-us */
       ...PAGE_SLUGS.map((slug) => ({
         source: `/${slug}`,
         destination: `/pages/${slug}`,
         permanent: false,
       })),
 
-      /* blog: /blog -> /blogs/news  ,  /blog/<handle> -> /blogs/news/<handle>
-         (testing ke liye false; live jaane se pehle true kar dena) */
+      /* blog */
       { source: "/blog", destination: "/blogs/news", permanent: false },
       {
         source: "/blog/:slug",
@@ -35,476 +163,41 @@ const nextConfig = {
         permanent: false,
       },
 
-      {
-        source: "/all-products",
-        destination: "/collections/contact-lenses",
-        permanent: true, // 301 redirect
-      },
-      {
-        /* purana /eyeglasses -> naya /collections/eyeglasses
-           (testing ke liye false; live jaane se pehle true kar dena) */
-        source: "/eyeglasses",
-        destination: "/collections/eyeglasses",
-        permanent: false,
-      },
-      {
-        source: "/sunglasses",
-        destination: "/collections/sunglasses",
-        permanent: false,
-      },
-      {
-        source: "/contact-lenses",
-        destination: "/collections/contact-lenses",
-        permanent: false,
-      },
-      {
-        source: "/sunglasses/category/women",
-        destination: "/collections/women-sunglasses",
-        permanent: false,
-      },
-      {
-        source: "/sunglasses/category/men",
-        destination: "/collections/men-sunglasses",
-        permanent: false,
-      },
-      {
-        source: "/sunglasses/category/kids",
-        destination: "/collections/kids-sunglasses",
-        permanent: false,
-      },
-      {
-        source: "/sunglasses/category/unisex",
-        destination: "/collections/unisex-sunglasses",
-        permanent: false,
-      },
-      {
-        source: "/sunglasses/category/new-arrivals",
-        destination: "/collections/new-arrivals-sunglasses",
-        permanent: false,
-      },
-      {
-        source: "/sunglasses/category/bestsellers",
-        destination: "/collections/bestsellers-sunglasses",
-        permanent: false,
-      },
-      {
-        source: "/sunglasses/shape/square",
-        destination: "/collections/square-sunglasses",
-        permanent: false,
-      },
-      {
-        source: "/sunglasses/shape/rectangle",
-        destination: "/collections/rectangle-sunglasses",
-        permanent: false,
-      },
-      {
-        source: "/sunglasses/shape/round",
-        destination: "/collections/round-sunglasses",
-        permanent: false,
-      },
-      {
-        source: "/sunglasses/shape/oval",
-        destination: "/collections/oval-sunglasses",
-        permanent: false,
-      },
-      {
-        source: "/sunglasses/shape/cat-eye",
-        destination: "/collections/cat-eye-sunglasses",
-        permanent: false,
-      },
-      {
-        source: "/sunglasses/shape/geometric",
-        destination: "/collections/geometric-sunglasses",
-        permanent: false,
-      },
-      {
-        source: "/sunglasses/shape/aviator",
-        destination: "/collections/aviator-sunglasses",
-        permanent: false,
-      },
-      {
-        source: "/sunglasses/brand/idee",
-        destination: "/collections/idee-sunglasses",
-        permanent: false,
-      },
-      {
-        source: "/sunglasses/brand/idee-young",
-        destination: "/collections/idee-young-sunglasses",
-        permanent: false,
-      },
-      {
-        source: "/sunglasses/brand/irus",
-        destination: "/collections/irus-sunglasses",
-        permanent: false,
-      },
-      {
-        source: "/sunglasses/brand/police",
-        destination: "/collections/police-sunglasses",
-        permanent: false,
-      },
-      {
-        source: "/sunglasses/brand/fila",
-        destination: "/collections/fila-sunglasses",
-        permanent: false,
-      },
-      {
-        source: "/sunglasses/brand/guess",
-        destination: "/collections/guess-sunglasses",
-        permanent: false,
-      },
-      {
-        source: "/eyeglasses/category/women",
-        destination: "/collections/women-eyeglasses",
-        permanent: false,
-      },
-      {
-        source: "/eyeglasses/category/men",
-        destination: "/collections/men-eyeglasses",
-        permanent: false,
-      },
-      {
-        source: "/eyeglasses/category/kids",
-        destination: "/collections/kids-eyeglasses",
-        permanent: false,
-      },
-      {
-        source: "/eyeglasses/category/unisex",
-        destination: "/collections/unisex-eyeglasses",
-        permanent: false,
-      },
-      {
-        source: "/eyeglasses/category/new-arrivals",
-        destination: "/collections/new-arrivals-eyeglasses",
-        permanent: false,
-      },
-      {
-        source: "/eyeglasses/category/bestsellers",
-        destination: "/collections/bestsellers-eyeglasses",
-        permanent: false,
-      },
-      {
-        source: "/eyeglasses/shape/square",
-        destination: "/collections/square-eyeglasses",
-        permanent: false,
-      },
-      {
-        source: "/eyeglasses/shape/rectangle",
-        destination: "/collections/rectangle-eyeglasses",
-        permanent: false,
-      },
-      {
-        source: "/eyeglasses/shape/round",
-        destination: "/collections/round-eyeglasses",
-        permanent: false,
-      },
-      {
-        source: "/eyeglasses/shape/oval",
-        destination: "/collections/oval-eyeglasses",
-        permanent: false,
-      },
-      {
-        source: "/eyeglasses/shape/cat-eye",
-        destination: "/collections/cat-eye-eyeglasses",
-        permanent: false,
-      },
-      {
-        source: "/eyeglasses/shape/butterfly",
-        destination: "/collections/butterfly-eyeglasses",
-        permanent: false,
-      },
-      {
-        source: "/eyeglasses/brand/idee",
-        destination: "/collections/idee-eyeglasses",
-        permanent: false,
-      },
-      {
-        source: "/eyeglasses/brand/irus",
-        destination: "/collections/irus-eyeglasses",
-        permanent: false,
-      },
-      {
-        source: "/eyeglasses/brand/fila",
-        destination: "/collections/fila-eyeglasses",
-        permanent: false,
-      },
-      {
-        source: "/eyeglasses/brand/guess",
-        destination: "/collections/guess-eyeglasses",
-        permanent: false,
-      },
-      {
-        source: "/eyeglasses/brand/ana-hickmann",
-        destination: "/collections/ana-hickmann-eyeglasses",
-        permanent: false,
-      },
-      {
-        source: "/eyeglasses/brand/furla",
-        destination: "/collections/furla-eyeglasses",
-        permanent: false,
-      },
-      {
-        source: "/collections/womens-sunglasses",
-        destination: "/collections/women-sunglasses",
-        permanent: false,
-      },
-      {
-        source: "/collections/mens-sunglasses",
-        destination: "/collections/men-sunglasses",
-        permanent: false,
-      },
-      {
-        source: "/collections/womens-eyeglasses",
-        destination: "/collections/women-eyeglasses",
-        permanent: false,
-      },
-      {
-        source: "/collections/mens-eyeglasses",
-        destination: "/collections/men-eyeglasses",
-        permanent: false,
-      },
-      {
-        source: "/manufacturer/:slug",
-        destination: "/collections/:slug",
-        permanent: false,
-      },
-      {
-        source: "/brands/:slug",
-        destination: "/collections/:slug",
-        permanent: false,
-      },
-      {
-        source: "/lens-type/daily",
-        destination: "/collections/daily-disposable-contact-lenses",
-        permanent: false,
-      },
-      {
-        source: "/lens-type/weekly",
-        destination: "/collections/weekly-disposable-contact-lenses",
-        permanent: false,
-      },
-      {
-        source: "/lens-type/monthly",
-        destination: "/collections/monthly-disposable-contact-lenses",
-        permanent: false,
-      },
-      {
-        source: "/lens-type/multifocal",
-        destination: "/collections/multifocal-contact-lenses",
-        permanent: false,
-      },
-      {
-        source: "/lens-type/toric",
-        destination: "/collections/toric-contact-lenses",
-        permanent: false,
-      },
-      {
-        source: "/lens-type/color",
-        destination: "/collections/color-contact-lenses",
-        permanent: false,
-      },
+      { source: "/all-products", destination: "/collections/contact-lenses", permanent: true },
+
+      /* purane andar ke URLs  ->  /collections/<shopify handle> */
+      ...ROUTES.map(({ handle, page }) => redirect(page, `/collections/${handle}`)),
+
+      /* purane / galat /collections/... URLs  ->  sahi handle */
+      ...OLD_COLLECTION_URLS.map(([from, to]) =>
+        redirect(`/collections/${from}`, `/collections/${to}`),
+      ),
+
+      /* brand / manufacturer: khaas cases pehle, phir general rule */
+      ...OLD_BRAND_URLS.map(([from, to]) => redirect(from, to)),
+      redirect("/manufacturer/:slug", "/collections/:slug"),
+      redirect("/brands/:slug", "/collections/:slug"),
     ];
   },
 
   async rewrites() {
-    const afterFiles = [
+    return [
       /* /pages/about-us par wahi purana /about-us page dikhega */
       ...PAGE_SLUGS.map((slug) => ({
         source: `/pages/${slug}`,
         destination: `/${slug}`,
       })),
 
-      /* /blogs/news par wahi purana /blog page, /blogs/news/<handle> par /blog/<handle> */
+      /* /blogs/news par wahi purana /blog page */
       { source: "/blogs/news", destination: "/blog" },
       { source: "/blogs/news/:slug", destination: "/blog/:slug" },
 
-      {
-        /* /collections/eyeglasses par wahi purana eyeglasses page dikhega */
-        source: "/collections/eyeglasses",
-        destination: "/eyeglasses",
-      },
-      {
-        source: "/collections/sunglasses",
-        destination: "/sunglasses",
-      },
-      {
-        source: "/collections/contact-lenses",
-        destination: "/contact-lenses",
-      },
-      {
-        source: "/collections/daily-disposable-contact-lenses",
-        destination: "/lens-type/daily",
-      },
-      {
-        source: "/collections/weekly-disposable-contact-lenses",
-        destination: "/lens-type/weekly",
-      },
-      {
-        source: "/collections/monthly-disposable-contact-lenses",
-        destination: "/lens-type/monthly",
-      },
-      {
-        source: "/collections/multifocal-contact-lenses",
-        destination: "/lens-type/multifocal",
-      },
-      {
-        source: "/collections/toric-contact-lenses",
-        destination: "/lens-type/toric",
-      },
-      {
-        source: "/collections/color-contact-lenses",
-        destination: "/lens-type/color",
-      },
-      {
-        source: "/collections/women-sunglasses",
-        destination: "/sunglasses/category/women",
-      },
-      {
-        source: "/collections/men-sunglasses",
-        destination: "/sunglasses/category/men",
-      },
-      {
-        source: "/collections/kids-sunglasses",
-        destination: "/sunglasses/category/kids",
-      },
-      {
-        source: "/collections/unisex-sunglasses",
-        destination: "/sunglasses/category/unisex",
-      },
-      {
-        source: "/collections/new-arrivals-sunglasses",
-        destination: "/sunglasses/category/new-arrivals",
-      },
-      {
-        source: "/collections/bestsellers-sunglasses",
-        destination: "/sunglasses/category/bestsellers",
-      },
-      {
-        source: "/collections/square-sunglasses",
-        destination: "/sunglasses/shape/square",
-      },
-      {
-        source: "/collections/rectangle-sunglasses",
-        destination: "/sunglasses/shape/rectangle",
-      },
-      {
-        source: "/collections/round-sunglasses",
-        destination: "/sunglasses/shape/round",
-      },
-      {
-        source: "/collections/oval-sunglasses",
-        destination: "/sunglasses/shape/oval",
-      },
-      {
-        source: "/collections/cat-eye-sunglasses",
-        destination: "/sunglasses/shape/cat-eye",
-      },
-      {
-        source: "/collections/geometric-sunglasses",
-        destination: "/sunglasses/shape/geometric",
-      },
-      {
-        source: "/collections/aviator-sunglasses",
-        destination: "/sunglasses/shape/aviator",
-      },
-      {
-        source: "/collections/idee-sunglasses",
-        destination: "/sunglasses/brand/idee",
-      },
-      {
-        source: "/collections/idee-young-sunglasses",
-        destination: "/sunglasses/brand/idee-young",
-      },
-      {
-        source: "/collections/irus-sunglasses",
-        destination: "/sunglasses/brand/irus",
-      },
-      {
-        source: "/collections/police-sunglasses",
-        destination: "/sunglasses/brand/police",
-      },
-      {
-        source: "/collections/fila-sunglasses",
-        destination: "/sunglasses/brand/fila",
-      },
-      {
-        source: "/collections/guess-sunglasses",
-        destination: "/sunglasses/brand/guess",
-      },
-      {
-        source: "/collections/women-eyeglasses",
-        destination: "/eyeglasses/category/women",
-      },
-      {
-        source: "/collections/men-eyeglasses",
-        destination: "/eyeglasses/category/men",
-      },
-      {
-        source: "/collections/kids-eyeglasses",
-        destination: "/eyeglasses/category/kids",
-      },
-      {
-        source: "/collections/unisex-eyeglasses",
-        destination: "/eyeglasses/category/unisex",
-      },
-      {
-        source: "/collections/new-arrivals-eyeglasses",
-        destination: "/eyeglasses/category/new-arrivals",
-      },
-      {
-        source: "/collections/bestsellers-eyeglasses",
-        destination: "/eyeglasses/category/bestsellers",
-      },
-      {
-        source: "/collections/square-eyeglasses",
-        destination: "/eyeglasses/shape/square",
-      },
-      {
-        source: "/collections/rectangle-eyeglasses",
-        destination: "/eyeglasses/shape/rectangle",
-      },
-      {
-        source: "/collections/round-eyeglasses",
-        destination: "/eyeglasses/shape/round",
-      },
-      {
-        source: "/collections/oval-eyeglasses",
-        destination: "/eyeglasses/shape/oval",
-      },
-      {
-        source: "/collections/cat-eye-eyeglasses",
-        destination: "/eyeglasses/shape/cat-eye",
-      },
-      {
-        source: "/collections/butterfly-eyeglasses",
-        destination: "/eyeglasses/shape/butterfly",
-      },
-      {
-        source: "/collections/idee-eyeglasses",
-        destination: "/eyeglasses/brand/idee",
-      },
-      {
-        source: "/collections/irus-eyeglasses",
-        destination: "/eyeglasses/brand/irus",
-      },
-      {
-        source: "/collections/fila-eyeglasses",
-        destination: "/eyeglasses/brand/fila",
-      },
-      {
-        source: "/collections/guess-eyeglasses",
-        destination: "/eyeglasses/brand/guess",
-      },
-      {
-        source: "/collections/ana-hickmann-eyeglasses",
-        destination: "/eyeglasses/brand/ana-hickmann",
-      },
-      {
-        source: "/collections/furla-eyeglasses",
-        destination: "/eyeglasses/brand/furla",
-      },
+      /* /collections/<shopify handle> par andar ka page dikhega */
+      ...ROUTES.map(({ handle, page }) => ({
+        source: `/collections/${handle}`,
+        destination: page,
+      })),
     ];
-
-    return afterFiles;
   },
 
   images: {
@@ -525,6 +218,5 @@ const nextConfig = {
     ],
   },
 };
-
 
 export default nextConfig;

@@ -33,17 +33,26 @@ const TITLES = {
 const PER_PAGE = 12;
 
 // NEW (2/2): products ab prop se aate hain (Shopify, server page se)
-function CatalogContent({ type, slug, description, products = [] }) {
+function CatalogContent({
+  type,
+  slug,
+  description,
+  products = [],
+  name: nameProp,
+  preFiltered = false,
+}) {
   const [sortBy, setSortBy] = useState("featured");
   const [page, setPage] = useState(1);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  const name = displayNameFor(products, type, slug);
+  /* name server page se aata hai (collection ke products ke saath bhi sahi rahe) */
+  const name = nameProp || displayNameFor(products, type, slug);
 
   // Is page ke products hi filter ka base hain
+  // preFiltered = products Shopify collection se aaye hain, dobara filter nahi karna
   const baseProducts = useMemo(
-    () => filterProductsFor(products, type, slug),
-    [products, type, slug],
+    () => (preFiltered ? products : filterProductsFor(products, type, slug)),
+    [products, type, slug, preFiltered],
   );
 
   const filters = useProductFilters(CONTACT_LENS_FILTERS, baseProducts);

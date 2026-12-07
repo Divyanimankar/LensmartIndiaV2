@@ -144,7 +144,7 @@ function normalizeNode(node, category) {
     image: smallImage(image),
     productName: rawName,
     brand: "",
-    link: customLink || `/${category}/shape/${slug}`,
+    link: customLink || `/collections/${slug}-${category}`,
   };
 }
 
@@ -188,7 +188,7 @@ const buildShapesFromProducts = (products, category) => {
       image: smallImage(product.image),
       productName: product.name,
       brand: product.brand,
-      link: `/${category}/shape/${slug}`,
+      link: `/collections/${slug}-${category}`,
     };
   });
 };
