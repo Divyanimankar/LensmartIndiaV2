@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import "../styles/BestSellers.css";
+import { Swatch } from "@/components/ColorPicker";
 const AUTO_PLAY_DELAY = 3000;
 const TOTAL_DOTS = 5;
 
@@ -59,7 +60,18 @@ const buildProducts = (items) =>
       frameSize: item.frameSize,
       price,
       oldPrice,
-      colors: (item.colors || []).map((name) => COLOR_HEX[name] || "#999999"),
+      /* har colour: dot ka rang + us colour ki photo (Shopify variant se) */
+      options: (item.colorOptions || []).length
+        ? item.colorOptions.map((o) => ({
+            name: o.name,
+            hex: o.hex || COLOR_HEX[o.group] || "#999999",
+            image: o.image || "",
+          }))
+        : (item.colors || []).map((name) => ({
+            name,
+            hex: COLOR_HEX[name] || "#999999",
+            image: "",
+          })),
       priceText: money(price),
       oldPriceText: saving > 0 ? money(oldPrice) : "",
       saving,
@@ -86,6 +98,7 @@ export default function BestSellersClient({ items = [] }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [wishlist, setWishlist] = useState([]);
   const [paused, setPaused] = useState(false);
+  const [picked, setPicked] = useState({}); // card -> chuna hua colour (index)
   const sliderRef = useRef(null);
   const timerRef = useRef(null);
   const filtered = useMemo(() => activeTab === "all" ? products : products.filter(p => p.gender.includes(activeTab)), [activeTab, products]);
@@ -230,6 +243,10 @@ useEffect(() => {
         <div className="bestseller-slider" ref={sliderRef} onScroll={onScroll}>
           {loopProducts.map((p, i) => {
             const saved = wishlist.includes(`${p.category}-${p.id}`);
+            const cardKey = `${p.category}-${p.id}`;
+            const dots = p.options.slice(0, 4);
+            const sel = picked[cardKey] ?? 0;
+            const photo = dots[sel]?.image || p.image;
             return <article className="bestseller-card" key={`${p.category}-${p.id}-${i}`}>
               {p.percent > 0 && (
                 <span className="bestseller-discount" aria-label={`${p.percent} percent off`}>
@@ -238,7 +255,7 @@ useEffect(() => {
                 </span>
               )}
               <div className="bestseller-image-wrapper">
-                <Link href={p.link} className="bestseller-image-link" aria-label={`View ${p.name}`}><img src={p.image} alt={p.name} className="bestseller-image" loading="lazy" /></Link>
+                <Link href={p.link} className="bestseller-image-link" aria-label={`View ${p.name}`}><img src={photo} alt={p.name} className="bestseller-image" loading="lazy" /></Link>
                 <button type="button" className={`bestseller-wishlist ${saved ? "active" : ""}`} onClick={() => toggleWishlist(p)} aria-label={saved ? "Remove from wishlist" : "Add to wishlist"} aria-pressed={saved}><HeartIcon /></button>
                 {p.sizeText && <span className="bestseller-size">{p.sizeText}</span>}
               </div>
@@ -249,10 +266,13 @@ useEffect(() => {
                 {p.rating > 0 && <div className="bestseller-rating"><span className="rating-star">★</span><strong>{p.rating.toFixed(1)}</strong><span className="review-count">({p.reviews})</span></div>}
                 <div className="bestseller-bottom">
                   <div className="bestseller-price"><span className="current-price">{p.priceText}</span>{p.oldPriceText && <span className="old-price">{p.oldPriceText}</span>}</div>
-                  <div className="bestseller-colors" aria-label="Available colours">{p.colors?.slice(0, 4).map((color, ci) => <span key={ci} className={`product-color ${ci === 0 ? "selected" : ""}`} style={{ backgroundColor: color }} />)}</div>
+                  <div className="bestseller-colors" aria-label="Available colours">{dots.map((o, ci) => {
+                    const choose = () => setPicked((old) => ({ ...old, [cardKey]: ci }));
+                    return <span key={ci} role="button" tabIndex={0} title={o.name} aria-label={o.name} aria-pressed={ci === sel} style={{ display: "inline-flex", padding: 2, borderRadius: "50%", cursor: "pointer", boxShadow: ci === sel ? "0 0 0 2px #1b1b19" : "none" }} onClick={choose} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(); } }}><Swatch name={o.name} size="sm" /></span>;
+                  })}</div>
                 </div>
                 {p.saving > 0 && <div className="bestseller-saving">Save {p.savingText}</div>}
-                <Link href={p.link} className="bestseller-view-btn">View product</Link>
+                <Link href={p.link} className="bestseller-view-btn" style={{ marginTop: 16 }}>View product</Link>
               </div>
             </article>;
           })}

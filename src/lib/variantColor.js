@@ -21,7 +21,7 @@ const FRAME_RULES = [
   [/silver/i, "#bcbcbc"],
   [/black|nero/i, "#1f1f1f"],
   [/gr[ea]y/i, "#8f9498"],
-  [/havana|tortoise|demi/i, "#8b5e3c"],
+  [/havana|tortoise/i, "#8b5e3c"],
   [/brown/i, "#795548"],
   [/crystal|transparent|clear/i, "#e9eef0"],
   [/blue|navy/i, "#315c9e"],
@@ -31,6 +31,8 @@ const FRAME_RULES = [
   [/purple|violet/i, "#6b4a8a"],
   [/orange/i, "#e8812e"],
   [/white|ivory/i, "#f4f4f0"],
+  /* "Demi" sabse last: "Blue Demi" = blue, "Black Demi" = black. Akela "Demi" = tortoise */
+  [/demi/i, "#8b5e3c"],
 ];
 
 const LENS_RULES = [

@@ -25,6 +25,7 @@ const ranked = (list, type) =>
       price: p.price,
       oldPrice: p.oldPrice,
       colors: p.colors,
+      colorOptions: p.colorOptions || [], // [{ name, hex, image }] dot + photo
       rating: p.rating,
     }));
 

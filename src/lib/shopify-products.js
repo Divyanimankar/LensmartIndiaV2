@@ -173,7 +173,7 @@ query SunglassDetail($handle: String!) {
     descriptionHtml
     availableForSale
     featuredImage { url altText }
-    images(first: 12) { nodes { url altText } }
+    images(first: 50) { nodes { url altText } }
     priceRange { minVariantPrice { amount currencyCode } }
     compareAtPriceRange { minVariantPrice { amount currencyCode } }
     options { name values }
