@@ -404,6 +404,13 @@ export function mapSunglassDetail(node) {
 
   const images = (node.images?.nodes || []).map((i) => i.url).filter(Boolean);
 
+  /* same images WITH alt text, in Shopify media order.
+     Used to build each colour's gallery (see lib/variantColor.js -> groupImages).
+     alt text "shared" = show this image under every colour. */
+  const imageNodes = (node.images?.nodes || [])
+    .filter((i) => i.url)
+    .map((i) => ({ url: i.url, alt: i.altText || "" }));
+
   /* colours: exact Shopify name + simple group (for the colour dot) + image */
   const colorOption = (node.options || []).find((o) => /colou?r/i.test(o.name));
   const colors = (colorOption?.values || []).map((name) => ({
@@ -429,6 +436,7 @@ export function mapSunglassDetail(node) {
   return {
     ...base,
     images: images.length ? images : base.images,
+    imageNodes,
     descriptionHtml: node.descriptionHtml || "",
     variants,
     colors,

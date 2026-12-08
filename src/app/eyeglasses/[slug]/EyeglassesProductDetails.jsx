@@ -7,6 +7,8 @@ import "../../../styles/eyeglassesProductDetails.css";
 import SimilarProduct from "@/components/SimilarProduct";
 import BrandProduct from "@/components/BrandProduct";
 import ProductDescription from "@/components/ProductDescription";
+import ColorPicker from "@/components/ColorPicker";
+import { groupImages } from "@/lib/variantColor";
 
 import ProductNotFound from "@/components/ProductNotFound";
 import { addToCart as addToShopifyCart, pickVariantId } from "@/lib/cartClient";
@@ -297,19 +299,43 @@ export default function EyeglassesProductPage({
   const [wishlist, setWishlist] = useState([]);
 
   /* =========================================================
+     GALLERY PER COLOUR
+     Shopify me sirf frame image variant se judti hai, isliye har colour ki
+     gallery = uski frame image + uske baad ki images (agle colour tak).
+     alt text "shared" wali image har colour me dikhti hai.
+  ========================================================= */
+
+  const allImages = useMemo(
+    () =>
+      product?.imageNodes?.length
+        ? product.imageNodes
+        : (product?.images || []).map((url) => ({ url, alt: "" })),
+    [product],
+  );
+
+  const shownImages = useMemo(() => {
+    const grouped = groupImages(allImages, product?.variants, selectedColor);
+    return grouped.length ? grouped : allImages;
+  }, [allImages, product, selectedColor]);
+
+  /* =========================================================
      DEFAULT VALUES
   ========================================================= */
 
   useEffect(() => {
     if (!product) return;
 
-    setSelectedImage(product.images[0]);
-    setActiveThumb(0);
     setSelectedColor(product.colors[0]?.name || "");
     setSelectedSize(product.sizes?.[0] || product.frameSize || "");
     setQuantity(1);
     setSelectedLens(null);
   }, [product]);
+
+  /* colour badalne par main image + thumbnail reset */
+  useEffect(() => {
+    setSelectedImage(shownImages[0]?.url || product?.images?.[0] || "");
+    setActiveThumb(0);
+  }, [shownImages, product]);
 
   /* =========================================================
      CHECK WISHLIST
@@ -468,15 +494,11 @@ export default function EyeglassesProductPage({
 
   /* =========================================================
      COLOR
+     (main image + thumbnails apne aap badalte hain: shownImages / effect upar)
   ========================================================= */
 
   const handleColorSelect = (color) => {
     setSelectedColor(color.name);
-    setActiveThumb(0);
-
-    if (color.image) {
-      setSelectedImage(color.image);
-    }
   };
 
   /* =========================================================
@@ -900,7 +922,7 @@ export default function EyeglassesProductPage({
                 </button>
 
                 <img
-                  src={selectedImage || product.images[0]}
+                  src={selectedImage || shownImages[0]?.url || product.images[0]}
                   alt={product.name}
                   style={{ transformOrigin: zoomOrigin }}
                 />
@@ -911,20 +933,20 @@ export default function EyeglassesProductPage({
               </div>
 
               <div className="eyedetail-thumbnails">
-                {product.images.map((image, index) => (
+                {shownImages.map((img, index) => (
                   <button
                     type="button"
-                    key={`${image}-${index}`}
+                    key={`${img.url}-${index}`}
                     className={`eyedetail-thumbnail ${
                       activeThumb === index ? "active" : ""
                     }`}
                     onClick={() => {
-                      setSelectedImage(image);
+                      setSelectedImage(img.url);
                       setActiveThumb(index);
                     }}
                     aria-label={`View ${index + 1}`}
                   >
-                    <img src={image} alt={`${product.name} view ${index + 1}`} />
+                    <img src={img.url} alt={`${product.name} view ${index + 1}`} />
                   </button>
                 ))}
               </div>
@@ -992,33 +1014,14 @@ export default function EyeglassesProductPage({
 
               <div className="eyedetail-divider" />
 
-              {/* FRAME COLOR */}
+              {/* COLOR (eyeglasses: sirf frame, "|" wala lens part nahi hota) */}
 
               <div className="eyedetail-selection">
-                <div className="eyedetail-selection-title">
-                  <span>Frame Color</span>
-                  <strong>{selectedColor}</strong>
-                </div>
-
-                <div className="eyedetail-color-list">
-                  {product.colors.map((color) => (
-                    <button
-                      type="button"
-                      key={color.name}
-                      className={`eyedetail-color-option ${
-                        selectedColor === color.name ? "active" : ""
-                      }`}
-                      onClick={() => handleColorSelect(color)}
-                      aria-pressed={selectedColor === color.name}
-                    >
-                      <span
-                        className="eyedetail-color-dot"
-                        style={{ backgroundColor: color.value }}
-                      />
-                      <span>{color.name}</span>
-                    </button>
-                  ))}
-                </div>
+                <ColorPicker
+                  colors={product.colors}
+                  selected={selectedColor}
+                  onSelect={handleColorSelect}
+                />
               </div>
 
               {/* FRAME SIZE */}

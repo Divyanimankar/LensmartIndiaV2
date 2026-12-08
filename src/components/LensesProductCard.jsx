@@ -4,6 +4,12 @@ import { Fragment, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Heart } from "lucide-react";
+import {
+  parseVariantName,
+  frameHexes,
+  frameStyle,
+  lensStyle,
+} from "@/lib/variantColor";
 import "../styles/lenses-product-card.css";
 
 /* =========================================================
@@ -170,6 +176,37 @@ const imageSrc = (image) => {
   if (image?.src) return image.src;
   return "";
 };
+
+/* Colour dot content: outer ring = frame colour(s), centre = lens (name has "|").
+   Same look as the product page. Plain names ("Black") fall back to the old
+   single colour (hex). The <i> keeps your existing .lm-sw sizing / ring CSS. */
+function SwatchDot({ name, hex }) {
+  const { frame, lens } = parseVariantName(name);
+  const hasFrame = frameHexes(frame).length > 0;
+  const lensBg = lensStyle(lens);
+
+  return (
+    <i
+      style={{
+        ...(hasFrame ? frameStyle(frame) : { backgroundColor: hex }),
+        display: "grid",
+        placeItems: "center",
+      }}
+    >
+      {lensBg && (
+        <span
+          style={{
+            ...lensBg,
+            width: "52%",
+            height: "52%",
+            borderRadius: "50%",
+            boxShadow: "0 0 0 1px rgba(255,255,255,0.9)",
+          }}
+        />
+      )}
+    </i>
+  );
+}
 
 /* ---------- Card ---------- */
 
@@ -436,15 +473,15 @@ export default function LensesProductCard({
       </div>
 
       <h3 className="lm-title">
-  <Link href={href} title={product.name}>
-    {product.name}
-    {type === "contact-lenses" && (product.packSize || product.pack) && (
-      <span className="lm-title-pack">
-        {" "}({product.packSize || product.pack})
-      </span>
-    )}
-  </Link>
-</h3>
+        <Link href={href} title={product.name}>
+          {product.name}
+          {type === "contact-lenses" && (product.packSize || product.pack) && (
+            <span className="lm-title-pack">
+              {" "}({product.packSize || product.pack})
+            </span>
+          )}
+        </Link>
+      </h3>
 
       {metaParts.length > 0 && (
         <p className="lm-meta">
@@ -517,7 +554,7 @@ export default function LensesProductCard({
                 title={color.name}
                 onClick={(e) => handleColor(e, color)}
               >
-                <i style={{ backgroundColor: color.hex }} />
+                <SwatchDot name={color.name} hex={color.hex} />
               </button>
             ))}
           </div>

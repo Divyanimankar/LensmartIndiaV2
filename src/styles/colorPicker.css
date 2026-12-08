@@ -1,0 +1,175 @@
+/* =========================================================
+   ColorPicker - shared by sunglasses + eyeglasses pages
+   Put this file in: src/styles/colorPicker.css
+========================================================= */
+
+.colorpick {
+  --cp-accent: #1b7773;
+  --cp-tint: #eef7f6;
+  --cp-line: #d9dee2;
+  --cp-ink: #1c2327;
+  --cp-muted: #66737b;
+}
+
+/* ---------- heading row ---------- */
+
+.colorpick-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+
+.colorpick-title {
+  font-weight: 600;
+  color: var(--cp-ink);
+}
+
+.colorpick-count {
+  font-size: 13px;
+  color: var(--cp-muted);
+}
+
+/* ---------- selected colour (Frame / Lens lines) ---------- */
+
+.colorpick-current {
+  margin: 0 0 12px;
+  display: grid;
+  gap: 2px;
+}
+
+.colorpick-current > div {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.colorpick-current dt {
+  width: 44px;
+  font-size: 13px;
+  color: var(--cp-muted);
+}
+
+.colorpick-current dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--cp-ink);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- colour cards ---------- */
+
+.colorpick-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.colorpick-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 34px 10px 12px;
+  background: #fff;
+  border: 1.5px solid var(--cp-line);
+  border-radius: 10px;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: var(--cp-ink);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.colorpick-card:hover {
+  border-color: #9fb3b1;
+}
+
+.colorpick-card:focus-visible {
+  outline: 2px solid var(--cp-accent);
+  outline-offset: 2px;
+}
+
+.colorpick-card.is-active {
+  border-color: var(--cp-accent);
+  background: var(--cp-tint);
+}
+
+.colorpick-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.colorpick-frame {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.colorpick-lens {
+  font-size: 12px;
+  color: var(--cp-muted);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- selected tick ---------- */
+
+.colorpick-tick {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--cp-accent);
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+
+.colorpick-tick svg {
+  width: 11px;
+  height: 11px;
+}
+
+/* ---------- swatch: frame ring + lens centre ---------- */
+
+.colorpick-swatch {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+}
+
+.colorpick-swatch--md {
+  width: 38px;
+  height: 38px;
+}
+
+.colorpick-swatch--sm {
+  width: 24px;
+  height: 24px;
+}
+
+.colorpick-swatch-lens {
+  width: 56%;
+  height: 56%;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+/* ---------- mobile: one card per row ---------- */
+
+@media (max-width: 520px) {
+  .colorpick-list {
+    grid-template-columns: 1fr;
+  }
+}
