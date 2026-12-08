@@ -241,6 +241,41 @@ export function simplifyColors(values) {
   return out;
 }
 
+/* card ke colour dot ke liye (simple colour group -> hex) */
+const GROUP_HEX = {
+  Black: "#222222",
+  Brown: "#795548",
+  Tortoise: "#8b5e3c",
+  Gold: "#c8a951",
+  Silver: "#b7b7b7",
+  Grey: "#8f9498",
+  Blue: "#315c9e",
+  Green: "#2f6b4a",
+  Red: "#b3262d",
+  Pink: "#d9a79a",
+  Purple: "#6b4a8a",
+  Crystal: "#eeeeee",
+};
+
+/* colour ke exact naam se dot ka rang: khaas naam pehle (Rose Gold gold se alag hai),
+   warna "&" ke baad wale rang ka group */
+const NAME_HEX_RULES = [
+  [/rose\s*gold/i, "#d3998c"],
+  [/gun\s*metal/i, "#5d6064"],
+  [/light\s*gold|champagne/i, "#d4b96a"],
+];
+
+export function colorHex(name) {
+  const text = String(name || "");
+  const tail = text.split("&").pop();
+
+  const special = NAME_HEX_RULES.find(([rule]) => rule.test(tail));
+  if (special) return special[1];
+
+  const group = simplifyColors([tail])[0] || simplifyColors([text])[0] || "";
+  return GROUP_HEX[group] || "";
+}
+
 const CATEGORY_RULES = [
   ["Unisex", /unisex/i],
   ["Women", /\b(women|woman|ladies|female)\b/i],
@@ -285,6 +320,29 @@ export function mapSunglass(node) {
   const sizeOption = (node.options || []).find((o) => /size/i.test(o.name));
   const frameSizes = simplifySizes(sizeOption?.values);
 
+  /* listing card ke liye: har colour ki apni photo (us colour ke variant se) */
+  const variantNodes = node.variants?.nodes || [];
+  const colorOptions = colorValues.map((name) => {
+    const variant = variantNodes.find(
+      (v) =>
+        v.image?.url &&
+        (v.selectedOptions || []).some(
+          (o) => /colou?r/i.test(o.name) && o.value === name,
+        ),
+    );
+    /* "Shiny Light Gold & Shiny Black": dot ke liye "&" ke baad wala rang
+       (pehla rang sab variants me same hota hai, isliye dots alag nahi dikhte) */
+    const tail = String(name).split("&").pop();
+    const group = simplifyColors([tail])[0] || simplifyColors([name])[0] || "";
+
+    return {
+      name,
+      group,
+      hex: colorHex(name),
+      image: variant?.image?.url || "",
+    };
+  });
+
   return {
     id: base.id,
     shopifyId: base.shopifyId,
@@ -303,6 +361,7 @@ export function mapSunglass(node) {
     material: metaValue(meta, "sunglasses_frame_material"),
     colors: simplifyColors(colorValues),
     colorNames: colorValues, // exact Shopify colour names
+    colorOptions, // [{ name, group, hex, image }] card ke colour dots + photo
     frameSize: frameSizes[0] || "",
     frameSizes,
 
@@ -350,6 +409,7 @@ export function mapSunglassDetail(node) {
   const colors = (colorOption?.values || []).map((name) => ({
     name,
     group: simplifyColors([name])[0] || "",
+    hex: colorHex(name),
     image: variants.find((v) => v.color === name && v.image)?.image || images[0] || base.image,
   }));
 

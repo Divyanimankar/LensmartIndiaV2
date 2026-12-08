@@ -14,19 +14,35 @@ const QUERY = `
         title
         description
       }
-      faqsField: metafield(namespace: "custom", key: "faqs") {
+      faqMeta: metafields(identifiers: [
+        { namespace: "custom", key: "collection_faqs" },
+        { namespace: "custom", key: "collection_faq" },
+        { namespace: "custom", key: "faqs" },
+        { namespace: "custom", key: "faq" }
+      ]) {
+        key
         value
       }
     }
   }
 `;
 
+/* JSON list ko [{ q, a }] banata hai.
+   Shopify me {question, answer} ya {q, a} dono chalte hain
+   ({"faqs": [...]} wala wrapper bhi) */
 function parseFaqs(raw) {
   if (!raw) return [];
   try {
-    const list = JSON.parse(raw);
+    let list = JSON.parse(raw);
+    if (list && !Array.isArray(list) && Array.isArray(list.faqs)) list = list.faqs;
     if (!Array.isArray(list)) return [];
-    return list.filter((f) => f && f.q && f.a);
+
+    return list
+      .map((f) => ({
+        q: String(f?.question || f?.q || "").trim(),
+        a: String(f?.answer || f?.a || "").trim(),
+      }))
+      .filter((f) => f.q && f.a);
   } catch {
     return [];
   }
@@ -43,7 +59,10 @@ export const getCollection = cache(async (handle) => {
 
     return {
       ...collection,
-      faqs: parseFaqs(collection.faqsField?.value),
+      /* pehla FAQ metafield jisme value ho */
+      faqs: parseFaqs(
+        (collection.faqMeta || []).find((m) => m && m.value)?.value,
+      ),
     };
   } catch (error) {
     console.error("getCollection failed:", handle, error);

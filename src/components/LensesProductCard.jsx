@@ -196,8 +196,13 @@ export default function LensesProductCard({
      COLOURS (sunglasses + eyeglasses)
   ========================================== */
 
+  /* colorOptions (Shopify variants se, har colour ki apni photo) ho to wahi,
+     warna purani colors list */
   const colors = config.hasColors
-    ? normalizeColors(product.colors, product.images)
+    ? normalizeColors(
+        product.colorOptions?.length ? product.colorOptions : product.colors,
+        product.images,
+      )
     : [];
 
   const [ownColor, setOwnColor] = useState(colors[0]?.name);
