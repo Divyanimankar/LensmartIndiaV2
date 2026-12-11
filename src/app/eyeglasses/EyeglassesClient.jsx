@@ -12,6 +12,8 @@ import SortDropdown from "../../components/SortDropdown";
 
 import { EYEGLASSES_FILTERS } from "../../data/filterConfig";
 import { useProductFilters } from "../../hooks/useProductFilters";
+import { withDynamicOptions } from "../../lib/dynamicFilters";
+import CollectionHero from "@/components/CollectionHero";
 import GlassesBrand from "../../components/GlassesBrand";
 import BrandsWeCarry from "../../components/BrandsWeCarry";
 import "../../styles/eyeglasses.css";
@@ -40,7 +42,7 @@ const SORT_OPTIONS = [
 
 
 
-function EyeglassesContent({ products, collectionHtml, collectionFaqs }) {
+function EyeglassesContent({ products, collectionHtml, collectionFaqs, banner }) {
 
 
   const searchParams = useSearchParams();
@@ -63,7 +65,11 @@ useEffect(() => {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const filters = useProductFilters(EYEGLASSES_FILTERS, products);
+  const filterConfig = useMemo(
+  () => withDynamicOptions(EYEGLASSES_FILTERS, products),
+  [products],
+);
+const filters = useProductFilters(filterConfig, products);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -108,21 +114,25 @@ useEffect(() => {
 
   return (
     <div className="eyeglasses-page">
-      <div className="eyeglasses-container">
+      {/* <div className="eyeglasses-container">
         <nav className="eyeglasses-breadcrumb" aria-label="Breadcrumb">
           <Link href="/">Home</Link>
           <span>›</span>
           <span>Eyeglasses</span>
         </nav>
-      </div>
+      </div> */}
 
-      <section className="eyeglasses-banner">
-        <img
-          src="/images/eyeglassesbanner.png"
-          alt="Eyeglasses collection"
-          className="eyeglasses-banner-image"
-        />
-      </section>
+      {banner ? (
+        <CollectionHero banner={banner} title="Eyeglasses" name="Eyeglasses" />
+      ) : (
+        <section className="eyeglasses-banner">
+          <img
+            src="/images/eyeglassesbanner.png"
+            alt="Eyeglasses collection"
+            className="eyeglasses-banner-image"
+          />
+        </section>
+      )}
 
       <section className="eyeglasses-products-section" ref={productsRef}>
         <div className="eyeglasses-container">
@@ -334,6 +344,7 @@ export default function EyeglassesClient({
   products = [],
   collectionHtml,
   collectionFaqs = [],
+  banner = null,
 }) {
   return (
     <Suspense fallback={null}>
@@ -341,6 +352,7 @@ export default function EyeglassesClient({
         products={products}
         collectionHtml={collectionHtml}
         collectionFaqs={collectionFaqs}
+        banner={banner}
       />
     </Suspense>
   );

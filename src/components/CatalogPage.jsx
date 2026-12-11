@@ -8,6 +8,7 @@ import ProductFilter from "@/components/ProductFilter";
 import SortDropdown from "@/components/SortDropdown";
 import BrandSlider from "@/components/BrandSlider";
 import CollectionHero from "@/components/CollectionHero";
+import { withDynamicOptions } from "@/lib/dynamicFilters";
 
 import { CONTACT_LENS_FILTERS } from "@/data/filterConfig";
 import { useProductFilters } from "@/hooks/useProductFilters";
@@ -57,7 +58,11 @@ function CatalogContent({
     [products, type, slug, preFiltered],
   );
 
-  const filters = useProductFilters(CONTACT_LENS_FILTERS, baseProducts);
+  const filterConfig = useMemo(
+  () => withDynamicOptions(CONTACT_LENS_FILTERS, baseProducts),
+  [baseProducts],
+);
+const filters = useProductFilters(filterConfig, baseProducts);
 
   // Har page par uska apna filter lock rahega (sirf wahi option, tick ke saath)
   const lock = useMemo(() => {

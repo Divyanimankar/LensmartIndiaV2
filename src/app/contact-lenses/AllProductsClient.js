@@ -10,6 +10,8 @@ import SortDropdown from "../../components/SortDropdown";
 
 import BrandSlider from "@/components/BrandSlider";
 import { CONTACT_LENS_FILTERS } from "../../data/filterConfig";
+import { withDynamicOptions } from "@/lib/dynamicFilters";
+import CollectionHero from "@/components/CollectionHero";
 import { useProductFilters } from "../../hooks/useProductFilters";
 
 import "../../styles/allProducts.css";
@@ -36,7 +38,7 @@ const FILTER_QUERY_KEYS = [
   "manufacturer",
 ];
 
-function AllProductsContent({ allProducts, collectionHtml, collectionFaqs }) {
+function AllProductsContent({ allProducts, collectionHtml, collectionFaqs, banner }) {
   const searchParams = useSearchParams();
   const urlKey = searchParams.toString();
 
@@ -49,7 +51,11 @@ function AllProductsContent({ allProducts, collectionHtml, collectionFaqs }) {
   const productsPerPage = 12;
 
   // URL query parameters automatically select the matching filter options.
-  const filters = useProductFilters(CONTACT_LENS_FILTERS, allProducts);
+  const filterConfig = useMemo(
+    () => withDynamicOptions(CONTACT_LENS_FILTERS, allProducts),
+    [allProducts],
+  );
+  const filters = useProductFilters(filterConfig, allProducts);
 
   // Reset pagination when the filters or price range change.
   useEffect(() => {
@@ -170,13 +176,21 @@ function AllProductsContent({ allProducts, collectionHtml, collectionFaqs }) {
   return (
     <div className="all-products-page">
       {/* CONTACT LENS BANNER */}
-      <section className="contact-lens-banner">
-        <img
-          src="/images/contactlensbanner.jpg"
-          alt="Contact Lenses - LensMartIndia"
-          className="contact-lens-banner-image"
+      {banner ? (
+        <CollectionHero
+          banner={banner}
+          title="Contact Lenses"
+          name="Contact Lenses"
         />
-      </section>
+      ) : (
+        <section className="contact-lens-banner">
+          <img
+            src="/images/contactlensbanner.jpg"
+            alt="Contact Lenses - LensMartIndia"
+            className="contact-lens-banner-image"
+          />
+        </section>
+      )}
 
       {/* PRODUCT COUNT + SORT + MOBILE FILTERS */}
       <section
@@ -366,6 +380,7 @@ export default function AllProductsClient({
   products = [],
   collectionHtml,
   collectionFaqs = [],
+  banner = null,
 }) {
   return (
     <Suspense
@@ -379,6 +394,7 @@ export default function AllProductsClient({
   allProducts={products}
   collectionHtml={collectionHtml}
   collectionFaqs={collectionFaqs}
+  banner={banner}
 />
     </Suspense>
   );

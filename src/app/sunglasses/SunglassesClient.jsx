@@ -12,6 +12,8 @@ import SortDropdown from "../../components/SortDropdown";
 
 import { SUNGLASSES_FILTERS } from "../../data/filterConfig";
 import { useProductFilters } from "../../hooks/useProductFilters";
+import { withDynamicOptions } from "@/lib/dynamicFilters";
+import CollectionHero from "@/components/CollectionHero";
 
 import BrandsWeCarry from "../../components/BrandsWeCarry";
 import GlassesBrand from "@/components/GlassesBrand";
@@ -37,7 +39,7 @@ const discountOf = (product) =>
    PAGE
 ========================================= */
 
-function SunglassesContent({ products, collectionHtml, collectionFaqs }) {
+function SunglassesContent({ products, collectionHtml, collectionFaqs, banner }) {
   const searchParams = useSearchParams();
   const urlKey = searchParams.toString();
   const productsRef = useRef(null);
@@ -60,7 +62,11 @@ function SunglassesContent({ products, collectionHtml, collectionFaqs }) {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const filters = useProductFilters(SUNGLASSES_FILTERS, products);
+  const filterConfig = useMemo(
+  () => withDynamicOptions(SUNGLASSES_FILTERS, products),
+  [products],
+);
+const filters = useProductFilters(filterConfig, products);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -111,21 +117,25 @@ function SunglassesContent({ products, collectionHtml, collectionFaqs }) {
 
   return (
     <div className="sunglasses-page">
-      <div className="sunglasses-container">
+      {/* <div className="sunglasses-container">
         <nav className="sunglasses-breadcrumb" aria-label="Breadcrumb">
           <Link href="/">Home</Link>
           <span>›</span>
           <span>Sunglasses</span>
         </nav>
-      </div>
+      </div> */}
 
-      <section className="sunglasses-banner">
-        <img
-          src="/images/sunglassesbanner.png"
-          alt="Sunglasses collection"
-          className="sunglasses-banner-image"
-        />
-      </section>
+      {banner ? (
+        <CollectionHero banner={banner} title="Sunglasses" name="Sunglasses" />
+      ) : (
+        <section className="sunglasses-banner">
+          <img
+            src="/images/sunglassesbanner.png"
+            alt="Sunglasses collection"
+            className="sunglasses-banner-image"
+          />
+        </section>
+      )}
 
       <section ref={productsRef} className="sunglasses-products-section">
         <div className="sunglasses-container">
@@ -307,6 +317,7 @@ export default function SunglassesClient({
   products = [],
   collectionHtml,
   collectionFaqs = [],
+  banner = null,
 }) {
   return (
     <Suspense fallback={null}>
@@ -314,6 +325,7 @@ export default function SunglassesClient({
         products={products}
         collectionHtml={collectionHtml}
         collectionFaqs={collectionFaqs}
+        banner={banner}
       />
     </Suspense>
   );
