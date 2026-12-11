@@ -7,6 +7,7 @@ import ProductGrid from "@/components/ProductGrid";
 import ProductFilter from "@/components/ProductFilter";
 import SortDropdown from "@/components/SortDropdown";
 import BrandSlider from "@/components/BrandSlider";
+import CollectionHero from "@/components/CollectionHero";
 
 import { CONTACT_LENS_FILTERS } from "@/data/filterConfig";
 import { useProductFilters } from "@/hooks/useProductFilters";
@@ -40,6 +41,7 @@ function CatalogContent({
   products = [],
   name: nameProp,
   preFiltered = false,
+  banner,
 }) {
   const [sortBy, setSortBy] = useState("featured");
   const [page, setPage] = useState(1);
@@ -145,14 +147,18 @@ function CatalogContent({
 
   return (
     <div className="all-products-page">
-      <section className="catalog-hero">
-        <nav className="catalog-breadcrumb" aria-label="Breadcrumb">
-          <Link href="/">Home</Link> /{" "}
-          <Link href="/all-products">Contact Lenses</Link> /{" "}
-          <span>{name}</span>
-        </nav>
-        <h1>{TITLES[type](name)}</h1>
-      </section>
+            {banner ? (
+        <CollectionHero banner={banner} title={TITLES[type](name)} name={name} />
+      ) : (
+        <section className="catalog-hero">
+                    <nav className="catalog-breadcrumb" aria-label="Breadcrumb">
+            <Link href="/">Home</Link> /{" "}
+            <Link href="/all-products">Contact Lenses</Link> /{" "}
+            <span>{name}</span>
+          </nav>
+          <h1>{TITLES[type](name)}</h1>
+        </section>
+      )}
 
       <section className="pt-bar pt-bar--flush" aria-label="Product results">
         <div className="pt-inner">

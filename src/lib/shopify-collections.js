@@ -14,6 +14,25 @@ const QUERY = `
         title
         description
       }
+      image {
+        url
+        altText
+      }
+      bannerMeta: metafields(identifiers: [
+        { namespace: "custom", key: "collection_mobile_banner" },
+        { namespace: "custom", key: "mobile_banner" },
+        { namespace: "custom", key: "collection_mobile_image" },
+        { namespace: "custom", key: "mobile_image" }
+      ]) {
+        key
+        reference {
+          ... on MediaImage {
+            image {
+              url
+            }
+          }
+        }
+      }
       faqMeta: metafields(identifiers: [
         { namespace: "custom", key: "collection_faqs" },
         { namespace: "custom", key: "collection_faq" },
@@ -57,8 +76,22 @@ export const getCollection = cache(async (handle) => {
 
     if (!collection) return null;
 
+    /* Banner: desktop = collection ki Image, mobile = "Collection Mobile Banner" metafield */
+    const mobile =
+      (collection.bannerMeta || []).find((m) => m?.reference?.image?.url)
+        ?.reference.image.url || "";
+    const desktop = collection.image?.url || "";
+
     return {
       ...collection,
+      banner:
+        desktop || mobile
+          ? {
+              desktop: desktop || mobile,
+              mobile: mobile || desktop,
+              alt: collection.image?.altText || collection.title || "",
+            }
+          : null,
       /* pehla FAQ metafield jisme value ho */
       faqs: parseFaqs(
         (collection.faqMeta || []).find((m) => m && m.value)?.value,

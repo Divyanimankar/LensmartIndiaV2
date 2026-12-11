@@ -276,6 +276,19 @@ const toContactLinks = (list, hrefFn, popular = []) =>
     badge: popular.includes(label) ? "Popular" : undefined,
   }));
 
+/* Shopify menu na mile to ye purana menu chalta hai.
+   Har item: { label, href, badge } */
+const DEFAULT_NAV = {
+  eyeglassesColumns,
+  sunglassesColumns,
+  contactBrands: toContactLinks(contactLensBrands, brandHref, popularContactBrands),
+  contactTypes: contactLensTypes.map((type) => ({
+    label: type.label,
+    href: lensTypeHref(type.slug),
+  })),
+  makers: toContactLinks(manufacturers, manufacturerHref),
+};
+
 /* =========================================================
    ICONS
 ========================================================= */
@@ -423,11 +436,11 @@ function StandardMegaMenu({ base, columns, feature }) {
    DESKTOP CONTACT LENS MEGA MENU
 ========================================================= */
 
-function ContactLensMegaMenu() {
+function ContactLensMegaMenu({ brands, types, makers }) {
   const [brandSearch, setBrandSearch] = useState("");
 
-  const filteredBrands = contactLensBrands.filter((brand) =>
-    brand.toLowerCase().includes(brandSearch.trim().toLowerCase())
+  const filteredBrands = brands.filter((brand) =>
+    brand.label.toLowerCase().includes(brandSearch.trim().toLowerCase())
   );
 
   return (
@@ -451,10 +464,10 @@ function ContactLensMegaMenu() {
               <p className="brand-empty">No brand found. Try another name.</p>
             )}
             {filteredBrands.map((brand) => (
-              <Link href={brandHref(brand)} key={brand}>
+              <Link href={brand.href} key={brand.label}>
                 <span>
-                  {brand}
-                  <Badge text={popularContactBrands.includes(brand) ? "Popular" : ""} />
+                  {brand.label}
+                  <Badge text={brand.badge} />
                 </span>
                 <ArrowRight />
               </Link>
@@ -471,11 +484,11 @@ function ContactLensMegaMenu() {
               </Link>
             ))} */}
 
-            {contactLensTypes.map((type) => (
-  <Link href={lensTypeHref(type.slug)} key={type.slug}>
-    {type.label}
-  </Link>
-))}
+            {types.map((type) => (
+              <Link href={type.href} key={type.label}>
+                {type.label}
+              </Link>
+            ))}
 
           </div>
         </div>
@@ -483,9 +496,9 @@ function ContactLensMegaMenu() {
         <div className="contact-standard-column">
           <h3>Manufacturer</h3>
           <div className="contact-link-list">
-            {manufacturers.map((manufacturer) => (
-              <Link href={manufacturerHref(manufacturer)} key={manufacturer}>
-                {manufacturer}
+            {makers.map((maker) => (
+              <Link href={maker.href} key={maker.label}>
+                {maker.label}
               </Link>
             ))}
           </div>
@@ -602,7 +615,7 @@ function MobileCategoryMenu({ base, columns, onNavigate }) {
   );
 }
 
-function MobileContactLensMenu({ onNavigate }) {
+function MobileContactLensMenu({ onNavigate, nav }) {
   return (
     <div className="mobile-category-menu">
       <div className="mobile-primary-links">
@@ -614,7 +627,7 @@ function MobileContactLensMenu({ onNavigate }) {
 
       <MobileSubAccordion
         title="Shop by brand"
-        links={toContactLinks(contactLensBrands, brandHref, popularContactBrands)}
+        links={nav.contactBrands}
         scroll
         onNavigate={onNavigate}
       />
@@ -626,17 +639,14 @@ function MobileContactLensMenu({ onNavigate }) {
         //   href: contactHref(type.param, type.value),
         // }))}
 
-        links={contactLensTypes.map((type) => ({
-  label: type.label,
-  href: lensTypeHref(type.slug),
-}))}
+        links={nav.contactTypes}
 
         onNavigate={onNavigate}
       />
 
       <MobileSubAccordion
         title="Shop by manufacturer"
-        links={toContactLinks(manufacturers, manufacturerHref)}
+        links={nav.makers}
         onNavigate={onNavigate}
       />
     </div>
@@ -680,7 +690,9 @@ function useWishlistCount() {
    MAIN NAVBAR
 ========================================================= */
 
-export default function Navbar() {
+export default function Navbar({ menu = null }) {
+  /* Shopify menu ke jo hisse mile wo use hote hain, baaki purane */
+  const nav = { ...DEFAULT_NAV, ...(menu || {}) };
   const router = useRouter();
   const pathname = usePathname();
   const wishlistCount = useWishlistCount();
@@ -853,7 +865,7 @@ export default function Navbar() {
               children: (
                 <StandardMegaMenu
                   base="/eyeglasses"
-                  columns={eyeglassesColumns}
+                  columns={nav.eyeglassesColumns}
                   feature={{
                     image: "/images/eyeglasses.png",
                     label: "New collection",
@@ -872,7 +884,7 @@ export default function Navbar() {
               children: (
                 <StandardMegaMenu
                   base="/sunglasses"
-                  columns={sunglassesColumns}
+                  columns={nav.sunglassesColumns}
                   feature={{
                     image: "/images/sunglasses.png",
                     label: "Sun collection",
@@ -888,7 +900,13 @@ export default function Navbar() {
               href: CONTACT_PAGE,
               label: "CONTACT LENS",
               active: isContactLensActive,
-              children: <ContactLensMegaMenu />,
+              children: (
+                <ContactLensMegaMenu
+                  brands={nav.contactBrands}
+                  types={nav.contactTypes}
+                  makers={nav.makers}
+                />
+              ),
             })}
 
             <div className={`nav-menu-item ${isOffersActive ? "nav-item-active" : ""}`}>
@@ -1023,7 +1041,7 @@ export default function Navbar() {
             setActiveMenu={setActiveMobileMenu}
             active={isEyeglassesActive}
           >
-            <MobileCategoryMenu base="/eyeglasses" columns={eyeglassesColumns} onNavigate={closeMobileMenu} />
+            <MobileCategoryMenu base="/eyeglasses" columns={nav.eyeglassesColumns} onNavigate={closeMobileMenu} />
           </MobileAccordion>
 
           <MobileAccordion
@@ -1032,7 +1050,7 @@ export default function Navbar() {
             setActiveMenu={setActiveMobileMenu}
             active={isSunglassesActive}
           >
-            <MobileCategoryMenu base="/sunglasses" columns={sunglassesColumns} onNavigate={closeMobileMenu} />
+            <MobileCategoryMenu base="/sunglasses" columns={nav.sunglassesColumns} onNavigate={closeMobileMenu} />
           </MobileAccordion>
 
           <MobileAccordion
@@ -1041,7 +1059,7 @@ export default function Navbar() {
             setActiveMenu={setActiveMobileMenu}
             active={isContactLensActive}
           >
-            <MobileContactLensMenu onNavigate={closeMobileMenu} />
+            <MobileContactLensMenu onNavigate={closeMobileMenu} nav={nav} />
           </MobileAccordion>
 
           <Link

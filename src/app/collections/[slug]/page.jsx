@@ -118,6 +118,7 @@ export default async function CollectionPage({ params }) {
 
   return (
     <CatalogPage
+      banner={collection?.banner}
       type={type}
       slug={realSlug}
       name={name}

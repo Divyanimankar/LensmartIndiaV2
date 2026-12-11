@@ -80,6 +80,7 @@ const ROUTES = [
   { handle: "multifocal-contact-lenses-for-presbyopia", page: "/lens-type/multifocal" },
   { handle: "toric-contact-lenses-for-astigmatism", page: "/lens-type/toric" },
   { handle: "colour-contact-lenses", page: "/lens-type/color" },
+  { handle: "yearly-disposable-contact-lenses", page: "/lens-type/yearly" },
 
   /* sunglasses */
   ...CATEGORIES.map(([page, prefix]) => ({

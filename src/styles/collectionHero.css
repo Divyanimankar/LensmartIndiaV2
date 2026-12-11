@@ -1,0 +1,46 @@
+.chero {
+  position: relative;
+}
+
+.chero-breadcrumb {
+  padding: 14px 20px;
+  font-size: 14px;
+  color: #4a5558;
+}
+.chero-breadcrumb a { color: inherit; text-decoration: none; }
+.chero-breadcrumb a:hover { text-decoration: underline; }
+.chero-breadcrumb span { font-weight: 600; color: #1b1b19; }
+
+.chero-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0 0 24px 24px;
+}
+
+.chero-title {
+  margin: 0;
+  padding: 18px 20px 0;
+  font-size: clamp(26px, 4vw, 40px);
+  text-align: center;
+}
+
+/* sirf Google / screen reader ke liye */
+.chero-title--hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Banner apne asli ratio me poora dikhta hai (koi crop nahi).
+   Desktop image 1920 x 400 ya 5:1 ke aaspaas ki ho to sabse achha. */
+
+@media (max-width: 768px) {
+  .chero-breadcrumb { padding: 10px 14px; font-size: 13px; }
+  .chero-img { border-radius: 0 0 16px 16px; }
+}

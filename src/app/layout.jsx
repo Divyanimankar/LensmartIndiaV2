@@ -1,5 +1,4 @@
 import AnnouncementBar from "../components/AnnouncementBar";
-import Navbar from "../components/Navbar";
 import ConditionalFooter from "../components/ConditionalFooter";
 import "../styles/globals.css";
 import ScrollToTop from "../components/ScrollToTop";
@@ -9,6 +8,7 @@ import MotionProvider from "@/components/MotionProvider";
 import WishlistSync from "@/components/WishlistSync";
 import CartSync from "@/components/CartSync";
 import ShopifyAnalytics from "@/components/ShopifyAnalytics";
+import Navbar from "@/components/NavbarServer";
 
 /* LensMart premium design system — loaded last so it layers over the
    component stylesheets. Order matters: tokens → base → motion → surfaces. */
