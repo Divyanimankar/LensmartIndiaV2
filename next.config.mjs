@@ -59,11 +59,11 @@ const CATEGORIES = [
 const SITE_ONLY_CATEGORIES = ["new-arrivals", "bestsellers"];
 
 const SUN_BRANDS = [
-  "idee", "idee-young", "irus", "police", "fila", "guess", "furla", "roberto-cavalli",
+  "idee", "idee-black", "idee-young", "irus", "police", "fila", "guess", "furla", "roberto-cavalli",
 ];
 
 const EYE_BRANDS = [
-  "idee", "idee-young", "irus", "fila", "guess", "ana-hickmann", "furla",
+  "idee", "idee-black", "idee-young", "irus", "fila", "guess", "ana-hickmann", "furla",
 ];
 
 /* { handle: Shopify handle, page: andar wala route } */
