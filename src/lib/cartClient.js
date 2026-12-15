@@ -74,6 +74,10 @@ export const updateBoxes = (key, side, quantity) =>
 export const removeCartItem = (key) =>
   enqueue(() => call("remove", { key }));
 
+/* coupon lagao ("" bhejo to hata do) -> { items, discountCodes, cost, ... } */
+export const applyDiscount = (code) =>
+  enqueue(() => call("discount", { code }));
+
 /* logout ke baad: is browser ka cart saaf (Shopify me cart safe rehta hai) */
 export const clearLocalCart = () => enqueue(() => call("clear"));
 

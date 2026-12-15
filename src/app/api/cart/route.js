@@ -63,11 +63,18 @@ const CART_FIELDS = `
   id
   checkoutUrl
   totalQuantity
+  discountCodes { code applicable }
+  discountAllocations { discountedAmount { amount } }
+  cost {
+    subtotalAmount { amount }
+    totalAmount { amount }
+  }
   lines(first: 100) {
     nodes {
       id
       quantity
       attributes { key value }
+      discountAllocations { discountedAmount { amount } }
       cost {
         amountPerQuantity { amount }
         compareAtAmountPerQuantity { amount }
@@ -94,19 +101,28 @@ const CART_FIELDS = `
 const Q_CART = `query Cart($id: ID!) { cart(id: $id) { ${CART_FIELDS} } }`;
 
 const M_CREATE = `mutation CartCreate($input: CartInput!) {
-  cartCreate(input: $input) { cart { ${CART_FIELDS} } userErrors { message } }
+  cartCreate(input: $input) { cart { ${CART_FIELDS} } userErrors { message } warnings { code message } }
 }`;
 
 const M_ADD = `mutation CartAdd($cartId: ID!, $lines: [CartLineInput!]!) {
-  cartLinesAdd(cartId: $cartId, lines: $lines) { cart { ${CART_FIELDS} } userErrors { message } }
+  cartLinesAdd(cartId: $cartId, lines: $lines) { cart { ${CART_FIELDS} } userErrors { message } warnings { code message } }
 }`;
 
 const M_UPDATE = `mutation CartUpdate($cartId: ID!, $lines: [CartLineUpdateInput!]!) {
-  cartLinesUpdate(cartId: $cartId, lines: $lines) { cart { ${CART_FIELDS} } userErrors { message } }
+  cartLinesUpdate(cartId: $cartId, lines: $lines) { cart { ${CART_FIELDS} } userErrors { message } warnings { code message } }
 }`;
 
 const M_REMOVE = `mutation CartRemove($cartId: ID!, $lineIds: [ID!]!) {
   cartLinesRemove(cartId: $cartId, lineIds: $lineIds) { cart { ${CART_FIELDS} } userErrors { message } }
+}`;
+
+/* coupon code lagao / hatao (khali list = hata do) */
+const M_DISCOUNT = `mutation CartDiscount($cartId: ID!, $discountCodes: [String!]!) {
+  cartDiscountCodesUpdate(cartId: $cartId, discountCodes: $discountCodes) {
+    cart { ${CART_FIELDS} }
+    userErrors { message }
+    warnings { code message }
+  }
 }`;
 
 /* login customer ko cart se jodo (checkout par email pehle se bhara aata hai,
@@ -120,6 +136,7 @@ const M_BUYER = `mutation CartBuyer($cartId: ID!, $buyerIdentity: CartBuyerIdent
 
 /* userErrors ho to throw karo */
 function unwrap(result) {
+
   const errors = result?.userErrors || [];
   if (errors.length) {
     const error = new Error(errors[0].message || "Could not update cart.");
@@ -156,6 +173,10 @@ const newSetId = () =>
 
 const clampQty = (value) =>
   Math.min(99, Math.max(1, parseInt(value, 10) || 1));
+
+/* browser kabhi "quantity", kabhi "boxes" (ya qty) naam se bhejta hai */
+const boxesOf = (eye) =>
+  eye?.quantity ?? eye?.boxes ?? eye?.qty ?? eye?.boxCount ?? eye?.count;
 
 /* =========================================================
    BROWSER ITEM  ->  Shopify cart lines
@@ -221,7 +242,7 @@ function linesFor(item) {
 
       lines.push({
         merchandiseId: variantId,
-        quantity: clampQty(eye.quantity),
+        quantity: clampQty(boxesOf(eye)),
         attributes: [
           ...visible([
             ["Eye", label],
@@ -284,7 +305,15 @@ const readMeta = (attrs) => {
 };
 
 function mapCart(cart) {
-  if (!cart) return { items: [], checkoutUrl: "", totalQuantity: 0 };
+  if (!cart) {
+    return {
+      items: [],
+      checkoutUrl: "",
+      totalQuantity: 0,
+      discountCodes: [],
+      cost: { subtotal: 0, total: 0, discount: 0 },
+    };
+  }
 
   const groups = new Map();
 
@@ -343,6 +372,7 @@ function mapCart(cart) {
           return {
             selected: false,
             quantity: 0,
+            boxes: 0,
             power: "",
             bc: "",
             dia: "",
@@ -356,6 +386,7 @@ function mapCart(cart) {
         return {
           selected: true,
           quantity: row.line.quantity,
+          boxes: row.line.quantity,
           power: a.Power || "",
           bc: a.BC || "",
           dia: a.DIA || "",
@@ -381,6 +412,9 @@ function mapCart(cart) {
         quantity:
           (rightEye.selected ? rightEye.quantity : 0) +
           (leftEye.selected ? leftEye.quantity : 0),
+        boxes:
+          (rightEye.selected ? rightEye.quantity : 0) +
+          (leftEye.selected ? leftEye.quantity : 0),
       });
       return;
     }
@@ -395,10 +429,38 @@ function mapCart(cart) {
     });
   });
 
+  const subtotal = Number(cart.cost?.subtotalAmount?.amount || 0);
+  const total = Number(cart.cost?.totalAmount?.amount || 0);
+
+  /* coupon ka discount: Shopify kabhi cart level par, kabhi line level par
+     batata hai (aur kabhi total me ghata deta hai). Jo sabse bada mile wahi. */
+  const sumOf = (list) =>
+    (list || []).reduce(
+      (sum, a) => sum + Number(a?.discountedAmount?.amount || 0),
+      0,
+    );
+
+  const cartLevel = sumOf(cart.discountAllocations);
+  const lineLevel = (cart.lines?.nodes || []).reduce(
+    (sum, line) => sum + sumOf(line.discountAllocations),
+    0,
+  );
+  const fromTotals = Math.max(0, subtotal - total);
+  const couponAmount = Math.max(cartLevel, lineLevel, fromTotals);
+
   return {
     items,
     checkoutUrl: cart.checkoutUrl || "",
     totalQuantity: cart.totalQuantity || 0,
+    discountCodes: (cart.discountCodes || []).map((d) => ({
+      code: d.code,
+      applicable: Boolean(d.applicable),
+    })),
+    cost: {
+      subtotal,
+      total,
+      discount: couponAmount,
+    },
   };
 }
 
@@ -709,6 +771,43 @@ async function actionUpdate(cartId, { key, side, quantity }) {
   return { cart: unwrap(data.cartLinesUpdate) };
 }
 
+/* coupon: code = "" ya khali -> hata do. Galat code ho to hata ke error do */
+async function actionDiscount(cartId, { code }) {
+  const cart = await loadCart(cartId);
+  if (!cart) {
+    const error = new Error("Your cart is empty.");
+    error.user = true;
+    throw error;
+  }
+
+  const wanted = text(code).toUpperCase();
+
+  /* hatana */
+  if (!wanted) {
+    const data = await shopify(M_DISCOUNT, { cartId: cart.id, discountCodes: [] });
+    return { cart: unwrap(data.cartDiscountCodesUpdate) };
+  }
+
+  const data = await shopify(M_DISCOUNT, { cartId: cart.id, discountCodes: [wanted] });
+  const updated = unwrap(data.cartDiscountCodesUpdate);
+
+  const applied = (updated?.discountCodes || []).find(
+    (d) => d.code.toUpperCase() === wanted,
+  );
+
+  if (!applied || !applied.applicable) {
+    /* lagne layak nahi -> hata do, user ko batao */
+    await shopify(M_DISCOUNT, { cartId: cart.id, discountCodes: [] });
+    const error = new Error(
+      "This coupon code is not valid or does not apply to your cart.",
+    );
+    error.user = true;
+    throw error;
+  }
+
+  return { cart: updated };
+}
+
 async function actionRemove(cartId, { key }) {
   const cart = await loadCart(cartId);
   if (!cart) return { cart: null };
@@ -765,6 +864,8 @@ export async function POST(request) {
       result = await actionUpdate(cartId, body);
     } else if (action === "remove") {
       result = await actionRemove(cartId, body);
+    } else if (action === "discount") {
+      result = await actionDiscount(cartId, body);
     } else {
       return NextResponse.json({ error: "Unknown action." }, { status: 400 });
     }

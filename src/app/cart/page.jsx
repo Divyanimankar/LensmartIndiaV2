@@ -10,6 +10,7 @@ import {
   updateBoxes,
   removeCartItem,
   getCheckoutUrl,
+  applyDiscount,
 } from "@/lib/cartClient";
 
 /* =========================================================
@@ -177,6 +178,19 @@ export default function CartPage() {
 
   const [coupon, setCoupon] = useState("");
   const [couponMessage, setCouponMessage] = useState("");
+  const [couponOk, setCouponOk] = useState(false);
+
+  /* Shopify se: kaun sa coupon laga hai aur kitna discount mila */
+  const [discountInfo, setDiscountInfo] = useState({ code: "", amount: 0 });
+
+  const syncDiscount = (data) => {
+    if (!data) return;
+    const applied = (data.discountCodes || []).find((d) => d.applicable);
+    setDiscountInfo({
+      code: applied?.code || "",
+      amount: applied ? Number(data.cost?.discount) || 0 : 0,
+    });
+  };
 
   const [busy, setBusy] = useState(false);
   const [cartError, setCartError] = useState("");
@@ -203,6 +217,7 @@ export default function CartPage() {
     window.addEventListener("cartUpdated", loadCart);
 
     refreshCart()
+      .then(syncDiscount)
       .catch(() => {})
       .finally(() => setCartLoaded(true));
 
@@ -219,7 +234,8 @@ export default function CartPage() {
     setCartError("");
 
     try {
-      await task();
+      const data = await task();
+      syncDiscount(data); /* boxes badalne par coupon ka discount bhi naya */
     } catch (error) {
       setCartError(error.message || "Cart error. Please try again.");
     } finally {
@@ -268,8 +284,14 @@ export default function CartPage() {
   }, 0);
 
   const discount = Math.max(0, totalMrp - subtotal);
-  const freeShipping = subtotal >= FREE_SHIPPING_MIN;
-  const total = subtotal;
+
+  /* coupon (Shopify discount code) */
+  const couponDiscount = Math.min(subtotal, discountInfo.amount || 0);
+  const payable = Math.max(0, subtotal - couponDiscount);
+  const totalSaving = discount + couponDiscount;
+
+  const freeShipping = payable >= FREE_SHIPPING_MIN;
+  const total = payable;
 
   /* =======================================================
      DISPLAY ORDER
@@ -303,13 +325,45 @@ export default function CartPage() {
     }
   };
 
-  const applyCoupon = () => {
+  const applyCoupon = async () => {
     if (!coupon.trim()) {
+      setCouponOk(false);
       setCouponMessage("Please enter a coupon code.");
       return;
     }
-    /* connect your coupon API here */
-    setCouponMessage("This coupon code is not valid.");
+
+    if (busy) return;
+    setBusy(true);
+    setCouponMessage("");
+
+    try {
+      const data = await applyDiscount(coupon.trim());
+      syncDiscount(data);
+      setCoupon("");
+      setCouponOk(true);
+      setCouponMessage("Coupon applied.");
+    } catch (error) {
+      setCouponOk(false);
+      setCouponMessage(error.message || "This coupon code is not valid.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeCoupon = async () => {
+    if (busy) return;
+    setBusy(true);
+
+    try {
+      const data = await applyDiscount("");
+      syncDiscount(data);
+      setCouponMessage("");
+    } catch (error) {
+      setCouponOk(false);
+      setCouponMessage(error.message || "Could not remove the coupon.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   /* =======================================================
@@ -752,7 +806,7 @@ export default function CartPage() {
                       ) : (
                         <>
                           <strong>
-                            Add {money(FREE_SHIPPING_MIN - subtotal)} more for free shipping
+                            Add {money(FREE_SHIPPING_MIN - payable)} more for free shipping
                           </strong>
                           <p>Complimentary on orders over {money(FREE_SHIPPING_MIN)}</p>
                         </>
@@ -796,6 +850,13 @@ export default function CartPage() {
                       <strong>{money(subtotal)}</strong>
                     </div>
 
+                    {couponDiscount > 0 && (
+                      <div className="lmi-sum-row green">
+                        <span>Coupon ({discountInfo.code})</span>
+                        <strong>−{money(couponDiscount)}</strong>
+                      </div>
+                    )}
+
                     <div className="lmi-sum-row green">
                       <span>Shipping</span>
                       <strong>{freeShipping ? "Free" : "At checkout"}</strong>
@@ -824,12 +885,52 @@ export default function CartPage() {
                           placeholder="Enter coupon code"
                           aria-label="Coupon code"
                         />
-                        <button type="button" onClick={applyCoupon}>
+                        <button type="button" onClick={applyCoupon} disabled={busy}>
                           Apply
                         </button>
                       </div>
 
-                      {couponMessage && <p className="lmi-coupon-msg">{couponMessage}</p>}
+                      {discountInfo.code && (
+                        <div
+                          className="lmi-coupon-applied"
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: "12px",
+                            marginTop: "10px",
+                            fontSize: "14px",
+                          }}
+                        >
+                          <span>
+                            <b>{discountInfo.code}</b> applied
+                          </span>
+                          <button
+                            type="button"
+                            onClick={removeCoupon}
+                            disabled={busy}
+                            style={{
+                              background: "none",
+                              border: "none",
+                              padding: 0,
+                              textDecoration: "underline",
+                              cursor: "pointer",
+                              color: "inherit",
+                            }}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      )}
+
+                      {couponMessage && (
+                        <p
+                          className="lmi-coupon-msg"
+                          style={couponOk ? { color: "#1b6b6a" } : undefined}
+                        >
+                          {couponMessage}
+                        </p>
+                      )}
                     </div>
 
                     <div className="lmi-total-row">
@@ -837,11 +938,11 @@ export default function CartPage() {
                       <strong>{money(total)}</strong>
                     </div>
 
-                    {discount > 0 && (
+                    {totalSaving > 0 && (
                       <div className="lmi-save-box">
                         <CheckIcon />
                         <span>
-                          You save <b>{money(discount)}</b> on this order
+                          You save <b>{money(totalSaving)}</b> on this order
                         </span>
                       </div>
                     )}
