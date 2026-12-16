@@ -81,6 +81,7 @@ const ROUTES = [
   { handle: "toric-contact-lenses-for-astigmatism", page: "/lens-type/toric" },
   { handle: "colour-contact-lenses", page: "/lens-type/color" },
   { handle: "yearly-disposable-contact-lenses", page: "/lens-type/yearly" },
+  { handle: "quarterly-disposable-contact-lenses", page: "/lens-type/quarterly" },
 
   /* sunglasses */
   ...CATEGORIES.map(([page, prefix]) => ({

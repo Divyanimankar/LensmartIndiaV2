@@ -19,6 +19,16 @@ export const LENS_TYPES = [
     match: (p) => /\bmonthly\b/.test(norm(p.replacementSchedule)),
   },
   {
+    label: "Quarterly", slug: "quarterly", title: "Quarterly Disposable",
+    group: "schedule", value: "Quarterly",
+    match: (p) => /\bquarterly\b/.test(norm(p.replacementSchedule)),
+  },
+  {
+    label: "Yearly", slug: "yearly", title: "Yearly Disposable",
+    group: "schedule", value: "Yearly",
+    match: (p) => /\b(yearly|annual)\b/.test(norm(p.replacementSchedule)),
+  },
+  {
     label: "Multifocal/Presbyopia", slug: "multifocal", title: "Multifocal",
     group: "lensType", value: "Multifocal",
     match: (p) => norm(p.type) === "multifocal",

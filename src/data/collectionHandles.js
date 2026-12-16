@@ -32,7 +32,7 @@ export const COLLECTION_HANDLES = {
     weekly: ["weekly-disposable-contact-lenses", "monthly-disposable-contact-lenses"],
     monthly: ["monthly-disposable-contact-lenses-1", "monthly-disposable-contact-lenses"],
     yearly: "yearly-disposable-contact-lenses",
-    color: "colour-contact-lenses",
+    quarterly: "quarterly-disposable-contact-lenses",
     colour: "colour-contact-lenses",
     multifocal: "multifocal-contact-lenses-for-presbyopia",
     toric: "toric-contact-lenses-for-astigmatism",
