@@ -11,6 +11,7 @@ import GlassesBrand from "@/components/GlassesBrand";
 import { useProductFilters } from "@/hooks/useProductFilters";
 import { createSlug } from "@/lib/slug";
 import BrandsWeCarry from "@/components/BrandsWeCarry";
+import CollectionHero from "@/components/CollectionHero";
 import {
   CATALOGS,
   GROUPS,
@@ -33,7 +34,7 @@ const SORT_OPTIONS = [
 
 const PER_PAGE = 12;
 
-function GlassesContent({ category, group, slug, products }) {
+function GlassesContent({ category, group, slug, products, banner = null }) {
   const cat = CATALOGS[category];
   const { pre, name, post } = getHeadingParts(category, group, slug, products);
 
@@ -117,46 +118,54 @@ function GlassesContent({ category, group, slug, products }) {
 
   return (
     <div className="all-products-page">
-      {/* HERO */}
-      <section className="catalog-hero">
-        <div className="catalog-hero-bg" aria-hidden="true">
-          <span className="hero-orb hero-orb-1" />
-          <span className="hero-orb hero-orb-2" />
-          <svg className="hero-lens-art" viewBox="0 0 240 240" fill="none">
-            <circle cx="75" cy="130" r="42" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="3" opacity="0.7" />
-            <circle cx="165" cy="130" r="42" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="3" opacity="0.7" />
-            <path d="M117 124 Q120 110 123 124" stroke="currentColor" strokeWidth="3" strokeLinecap="round" opacity="0.7" />
-            <path d="M33 124 L12 104M207 124 L228 104" stroke="currentColor" strokeWidth="3" strokeLinecap="round" opacity="0.5" />
-            <path d="M50 112 A30 30 0 0 1 72 100" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity="0.6" />
-          </svg>
-        </div>
-
-        <div className="catalog-hero-inner">
-          <nav className="catalog-breadcrumb" aria-label="Breadcrumb">
-            <Link href="/">Home</Link>
-            <span className="sep">/</span>
-            <Link href={cat.base}>{cat.name}</Link>
-            <span className="sep">/</span>
-            <span className="current">{name}</span>
-          </nav>
-
-          {/* <span className="catalog-hero-eyebrow">{GROUPS[group].label}</span> */}
-
-          <h1 className="catalog-hero-title">
-            {pre}
-            <span className="hero-name">{name}</span>
-            {post}
-          </h1>
-
-          {/* <p className="catalog-hero-text">{getHeroText(category, group, slug)}</p> */}
-
-          <div className="catalog-hero-stats">
-            {/* <span className="catalog-hero-chip">
-              <strong>{baseProducts.length}</strong> Products
-            </span> */}
+      {/* HERO: Shopify banner ho to wo, warna purana teal hero */}
+      {banner ? (
+        <CollectionHero
+          banner={banner}
+          title={`${pre}${name}${post}`}
+          name={name}
+        />
+      ) : (
+        <section className="catalog-hero">
+          <div className="catalog-hero-bg" aria-hidden="true">
+            <span className="hero-orb hero-orb-1" />
+            <span className="hero-orb hero-orb-2" />
+            <svg className="hero-lens-art" viewBox="0 0 240 240" fill="none">
+              <circle cx="75" cy="130" r="42" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="3" opacity="0.7" />
+              <circle cx="165" cy="130" r="42" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="3" opacity="0.7" />
+              <path d="M117 124 Q120 110 123 124" stroke="currentColor" strokeWidth="3" strokeLinecap="round" opacity="0.7" />
+              <path d="M33 124 L12 104M207 124 L228 104" stroke="currentColor" strokeWidth="3" strokeLinecap="round" opacity="0.5" />
+              <path d="M50 112 A30 30 0 0 1 72 100" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity="0.6" />
+            </svg>
           </div>
-        </div>
-      </section>
+
+          <div className="catalog-hero-inner">
+            <nav className="catalog-breadcrumb" aria-label="Breadcrumb">
+              <Link href="/">Home</Link>
+              <span className="sep">/</span>
+              <Link href={cat.base}>{cat.name}</Link>
+              <span className="sep">/</span>
+              <span className="current">{name}</span>
+            </nav>
+
+            {/* <span className="catalog-hero-eyebrow">{GROUPS[group].label}</span> */}
+
+            <h1 className="catalog-hero-title">
+              {pre}
+              <span className="hero-name">{name}</span>
+              {post}
+            </h1>
+
+            {/* <p className="catalog-hero-text">{getHeroText(category, group, slug)}</p> */}
+
+            <div className="catalog-hero-stats">
+              {/* <span className="catalog-hero-chip">
+                <strong>{baseProducts.length}</strong> Products
+              </span> */}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* COUNT + SORT */}
       <section className="pt-bar pt-bar--flush" aria-label="Product results">

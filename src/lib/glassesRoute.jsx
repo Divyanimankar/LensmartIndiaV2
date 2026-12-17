@@ -5,12 +5,35 @@ import {
   getEyeglassesProducts,
   getSunglassesProducts,
 } from "@/lib/shopify-products";
+import { getCollection } from "@/lib/shopify-collections";
 
 /* sunglasses and eyeglasses both come from Shopify */
 const loadProducts = async (category) =>
   category === "sunglasses"
     ? await getSunglassesProducts()
     : await getEyeglassesProducts();
+
+/* site ka slug -> Shopify handle ka naam (women -> womens, men -> mens) */
+const SLUG_ALIASES = { women: "womens", men: "mens" };
+
+/* Shopify collection handle: <slug>-eyeglasses / <slug>-sunglasses */
+function handleCandidates(category, slug) {
+  const list = [`${slug}-${category}`];
+  if (SLUG_ALIASES[slug]) list.unshift(`${SLUG_ALIASES[slug]}-${category}`);
+  return list;
+}
+
+async function loadBanner(category, slug) {
+  try {
+    for (const handle of handleCandidates(category, slug)) {
+      const found = await getCollection(handle);
+      if (found) return found.banner || null;
+    }
+  } catch {
+    /* banner nahi mila to purana hero dikhega */
+  }
+  return null;
+}
 
 export function makeRoute(category, group) {
   return {
@@ -30,12 +53,15 @@ export function makeRoute(category, group) {
 
       if (getProductsFor(category, group, slug, products).length === 0) notFound();
 
+      const banner = await loadBanner(category, slug);
+
       return (
         <GlassesCatalogPage
           category={category}
           group={group}
           slug={slug}
           products={products}
+          banner={banner}
         />
       );
     },

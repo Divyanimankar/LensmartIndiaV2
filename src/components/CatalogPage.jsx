@@ -8,7 +8,6 @@ import ProductFilter from "@/components/ProductFilter";
 import SortDropdown from "@/components/SortDropdown";
 import BrandSlider from "@/components/BrandSlider";
 import CollectionHero from "@/components/CollectionHero";
-import { withDynamicOptions } from "@/lib/dynamicFilters";
 
 import { CONTACT_LENS_FILTERS } from "@/data/filterConfig";
 import { useProductFilters } from "@/hooks/useProductFilters";
@@ -42,7 +41,7 @@ function CatalogContent({
   products = [],
   name: nameProp,
   preFiltered = false,
-  banner,
+  banner = null,
 }) {
   const [sortBy, setSortBy] = useState("featured");
   const [page, setPage] = useState(1);
@@ -58,11 +57,7 @@ function CatalogContent({
     [products, type, slug, preFiltered],
   );
 
-  const filterConfig = useMemo(
-  () => withDynamicOptions(CONTACT_LENS_FILTERS, baseProducts),
-  [baseProducts],
-);
-const filters = useProductFilters(filterConfig, baseProducts);
+  const filters = useProductFilters(CONTACT_LENS_FILTERS, baseProducts);
 
   // Har page par uska apna filter lock rahega (sirf wahi option, tick ke saath)
   const lock = useMemo(() => {
@@ -152,11 +147,11 @@ const filters = useProductFilters(filterConfig, baseProducts);
 
   return (
     <div className="all-products-page">
-            {banner ? (
+      {banner ? (
         <CollectionHero banner={banner} title={TITLES[type](name)} name={name} />
       ) : (
         <section className="catalog-hero">
-                    <nav className="catalog-breadcrumb" aria-label="Breadcrumb">
+          <nav className="catalog-breadcrumb" aria-label="Breadcrumb">
             <Link href="/">Home</Link> /{" "}
             <Link href="/all-products">Contact Lenses</Link> /{" "}
             <span>{name}</span>

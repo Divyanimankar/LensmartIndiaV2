@@ -25,6 +25,7 @@ export async function generateMetadata({ params }) {
   if (!name) return {};
 
   const collection = await getCollectionFor(TYPE, slug);
+  console.log("BANNER CHECK:", slug, collection?.title, collection?.banner);
 
   return {
     title: collection?.seo?.title || `${name} Contact Lenses | LensMartIndia`,
@@ -50,6 +51,7 @@ export default async function LensTypePage({ params }) {
       type={TYPE}
       slug={slug}
       products={products}
+      banner={collection?.banner || null}
       description={
         <CategoryDescription
           type={TYPE}
