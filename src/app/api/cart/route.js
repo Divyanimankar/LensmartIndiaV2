@@ -100,6 +100,26 @@ const CART_FIELDS = `
 
 const Q_CART = `query Cart($id: ID!) { cart(id: $id) { ${CART_FIELDS} } }`;
 
+/* variant ka SKU aur options (colour wagairah) - add karte waqt order me dikhane ke liye */
+const Q_VARIANT = `query Variant($id: ID!) {
+  node(id: $id) {
+    ... on ProductVariant {
+      sku
+      selectedOptions { name value }
+    }
+  }
+}`;
+
+async function variantInfo(id) {
+  if (!id) return {};
+  try {
+    const data = await shopify(Q_VARIANT, { id });
+    return data?.node || {};
+  } catch {
+    return {};
+  }
+}
+
 const M_CREATE = `mutation CartCreate($input: CartInput!) {
   cartCreate(input: $input) { cart { ${CART_FIELDS} } userErrors { message } warnings { code message } }
 }`;
@@ -186,7 +206,7 @@ const boxesOf = (eye) =>
    BROWSER ITEM  ->  Shopify cart lines
 ========================================================= */
 
-function linesFor(item) {
+function linesFor(item, info = {}) {
   const name = item?.name || "This product";
 
   if (item?.selectedLens) {
@@ -206,7 +226,11 @@ function linesFor(item) {
   const type = text(item.productType) || "item";
 
   /* colour: frames "selectedColor" bhejte hain, contact lens page "color" */
-  const colour = text(item.selectedColor || item.color);
+  const optionColour = (info.selectedOptions || []).find((o) =>
+    /colou?r/i.test(o.name || ""),
+  )?.value;
+  const colour = text(item.selectedColor || item.color || optionColour);
+  const sku = text(info.sku);
 
   /* hidden data: cart page ko dobara banane ke kaam aata hai */
   const metaFull = {
@@ -298,6 +322,7 @@ function linesFor(item) {
             ["Category", item.category],
             ["Colour", colour],
             ["Size", item.selectedSize],
+            ["SKU", sku],
           ]),
           ...hidden,
         ],
@@ -655,7 +680,8 @@ const linesOfSet = (cart, key) =>
 ========================================================= */
 
 async function actionAdd(cartId, item) {
-  const built = linesFor(item);
+  const info = await variantInfo(text(item?.variantId));
+  const built = linesFor(item, info);
   if (built.error) {
     const error = new Error(built.error);
     error.user = true;
