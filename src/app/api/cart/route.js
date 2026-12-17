@@ -136,6 +136,10 @@ const M_BUYER = `mutation CartBuyer($cartId: ID!, $buyerIdentity: CartBuyerIdent
 
 /* userErrors ho to throw karo */
 function unwrap(result) {
+  /* DEBUG: Shopify ne line badli ho to wajah terminal me dikhegi */
+  if (result?.warnings?.length) {
+    console.warn("CART WARNINGS:", JSON.stringify(result.warnings));
+  }
 
   const errors = result?.userErrors || [];
   if (errors.length) {
@@ -205,7 +209,7 @@ function linesFor(item) {
   const colour = text(item.selectedColor || item.color);
 
   /* hidden data: cart page ko dobara banane ke kaam aata hai */
-  const meta = JSON.stringify({
+  const metaFull = {
     id: item.id,
     link: item.link || "",
     brand: item.brand || "",
@@ -220,7 +224,16 @@ function linesFor(item) {
     file: item.prescriptionFileName || "",
     fileUrl: item.prescriptionFileUrl || item.prescriptionUrl || "",
     prescriber: item.prescriber || null,
-  });
+  };
+
+  /* khali values hata do: admin me chhota dikhe (padhte waqt || "" se kaam chalta hai) */
+  const meta = JSON.stringify(
+    Object.fromEntries(
+      Object.entries(metaFull).filter(
+        ([, v]) => v !== "" && v !== null && v !== undefined,
+      ),
+    ),
+  );
 
   const hidden = [
     { key: "_set", value: set },
@@ -246,6 +259,9 @@ function linesFor(item) {
         attributes: [
           ...visible([
             ["Eye", label],
+            ["Brand", item.brand],
+            ["Lens type", item.lensKind],
+            ["Pack", item.pack],
             ["Colour", colour],
             ["Power", manual ? eye.power : ""],
             ["CYL", manual ? eye.cyl : ""],
@@ -253,8 +269,9 @@ function linesFor(item) {
             ["Add", manual ? eye.addPower : ""],
             ["BC", manual ? eye.bc : ""],
             ["DIA", manual ? eye.dia : ""],
-            ["Prescription", manual ? "" : "Will be verified by LensMartIndia"],
-            ["Prescription file", manual ? "" : item.prescriptionFileUrl || item.prescriptionUrl],
+            ["Prescription Method", manual ? "Manual Entry" : "Image Upload"],
+            ["Prescription", manual ? "" : item.prescriptionFileUrl || item.prescriptionUrl],
+            ["Prescription File Name", manual ? "" : item.prescriptionFileName],
             ["Prescriber", prescriber],
           ]),
           ...hidden,
@@ -277,6 +294,8 @@ function linesFor(item) {
         quantity: clampQty(item.quantity),
         attributes: [
           ...visible([
+            ["Brand", item.brand],
+            ["Category", item.category],
             ["Colour", colour],
             ["Size", item.selectedSize],
           ]),
@@ -663,7 +682,7 @@ async function actionAdd(cartId, item) {
           return [
             row.merchandiseId,
             a.Eye, a.Power, a.CYL, a.Axis, a.Add, a.BC, a.DIA,
-            a["Prescription file"],
+            a.Prescription,
           ]
             .map((v) => text(v))
             .join("|");
