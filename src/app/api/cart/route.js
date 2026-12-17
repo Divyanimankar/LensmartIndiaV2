@@ -106,6 +106,14 @@ const Q_VARIANT = `query Variant($id: ID!) {
     ... on ProductVariant {
       sku
       selectedOptions { name value }
+      product {
+        variants(first: 100) {
+          nodes {
+            id
+            selectedOptions { name value }
+          }
+        }
+      }
     }
   }
 }`;
@@ -206,6 +214,27 @@ const boxesOf = (eye) =>
    BROWSER ITEM  ->  Shopify cart lines
 ========================================================= */
 
+/* Contact lens: Right (OD) ki line Right variant se, Left (OS) ki line Left variant se.
+   Product me "Eye" option (Right / Left) na ho to wahi variant chalta hai. */
+function variantForEye(info, fallbackId, side) {
+  const opts = info?.selectedOptions || [];
+  const eyeOpt = opts.find((o) => /^(eye|side)$/i.test(o.name || ""));
+  if (!eyeOpt) return fallbackId;
+
+  const want = side === "Right" ? /right|\bod\b/i : /left|\bos\b/i;
+  const others = opts.filter((o) => o !== eyeOpt);
+
+  const found = (info?.product?.variants?.nodes || []).find((v) => {
+    const eye = (v.selectedOptions || []).find((o) => o.name === eyeOpt.name);
+    if (!eye || !want.test(eye.value || "")) return false;
+    return others.every((o) =>
+      (v.selectedOptions || []).some((x) => x.name === o.name && x.value === o.value),
+    );
+  });
+
+  return found?.id || fallbackId;
+}
+
 function linesFor(item, info = {}) {
   const name = item?.name || "This product";
 
@@ -233,24 +262,28 @@ function linesFor(item, info = {}) {
   const sku = text(info.sku);
 
   /* hidden data: cart page ko dobara banane ke kaam aata hai */
+  const prescriberFilled = Object.values(item.prescriber || {}).some(
+    (v) => text(v) !== "",
+  );
+
+  /* sirf site ke kaam ka data (customer / order me nahi dikhta, khaali fields hat jaati hain).
+     Colour, size, power wagairah visible fields se hi padhe jaate hain. */
   const metaFull = {
     id: item.id,
     link: item.link || "",
     brand: item.brand || "",
     manufacturer: item.manufacturer || "",
+    category: item.category || "",
     type: item.type || "",
     pack: item.pack || "",
     lensKind: item.lensKind || "",
-    category: item.category || "",
-    color: colour,
-    size: item.selectedSize || "",
-    mode: item.prescriptionMode || "",
+    mode: item.prescriptionMode === "upload" ? "upload" : "",
     file: item.prescriptionFileName || "",
     fileUrl: item.prescriptionFileUrl || item.prescriptionUrl || "",
-    prescriber: item.prescriber || null,
+    prescriber: prescriberFilled ? item.prescriber : null,
   };
 
-  /* khali values hata do: admin me chhota dikhe (padhte waqt || "" se kaam chalta hai) */
+  /* khali values hata do */
   const meta = JSON.stringify(
     Object.fromEntries(
       Object.entries(metaFull).filter(
@@ -278,14 +311,15 @@ function linesFor(item, info = {}) {
       if (!eye?.selected) return;
 
       lines.push({
-        merchandiseId: variantId,
+        merchandiseId: variantForEye(
+          info,
+          variantId,
+          label.startsWith("Right") ? "Right" : "Left",
+        ),
         quantity: clampQty(boxesOf(eye)),
         attributes: [
           ...visible([
             ["Eye", label],
-            ["Brand", item.brand],
-            ["Lens type", item.lensKind],
-            ["Pack", item.pack],
             ["Colour", colour],
             ["Power", manual ? eye.power : ""],
             ["CYL", manual ? eye.cyl : ""],
@@ -318,8 +352,6 @@ function linesFor(item, info = {}) {
         quantity: clampQty(item.quantity),
         attributes: [
           ...visible([
-            ["Brand", item.brand],
-            ["Category", item.category],
             ["Colour", colour],
             ["Size", item.selectedSize],
             ["SKU", sku],
@@ -386,12 +418,12 @@ function mapCart(cart) {
       variantId: merch.id,
       productType: attrs._type || "item",
       name: product.title || "",
-      brand: meta.brand || product.vendor || "",
+      brand: meta.brand || attrs.Brand || product.vendor || "",
       manufacturer: meta.manufacturer || "",
-      category: meta.category || "",
-      type: meta.type || "",
-      pack: meta.pack || "",
-      lensKind: meta.lensKind || "",
+      category: meta.category || attrs.Category || "",
+      type: meta.type || attrs["Lens type"] || "",
+      pack: meta.pack || attrs.Pack || "",
+      lensKind: meta.lensKind || attrs["Lens type"] || "",
       image: merch.image?.url || product.featuredImage?.url || "",
       price,
       oldPrice: compare > price ? compare : null,
