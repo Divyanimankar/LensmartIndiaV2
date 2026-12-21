@@ -718,8 +718,11 @@ async function attachBuyer(cart) {
   }
 }
 
+/* _set na ho (aisi line) to line ka apna id hi key hai (mapCart bhi yahi key deta hai) */
 const linesOfSet = (cart, key) =>
-  (cart?.lines?.nodes || []).filter((line) => attrMap(line)._set === key);
+  (cart?.lines?.nodes || []).filter(
+    (line) => (attrMap(line)._set || line.id) === key,
+  );
 
 /* =========================================================
    ACTIONS
