@@ -25,7 +25,7 @@ export const dynamic = "force-dynamic";
 const COOKIE = "lm_cart";
 const BUYER = "lm_cart_buyer"; /* kaunsa cart ID customer se jud chuka */
 const SYNCED = "lm_cart_synced"; /* kaunsa cart ID customer metafield me save ho chuka */
-const API_VERSION = "2025-07";
+const API_VERSION = "2025-01";
 
 const env = (name) => String(process.env[name] || "").trim();
 const text = (v) => String(v ?? "").trim();
@@ -64,7 +64,6 @@ const CART_FIELDS = `
   checkoutUrl
   totalQuantity
   discountCodes { code applicable }
-  lmData: metafield(namespace: "custom", key: "lm_data") { value }
   discountAllocations { discountedAmount { amount } }
   cost {
     subtotalAmount { amount }
@@ -91,7 +90,6 @@ const CART_FIELDS = `
             title
             handle
             vendor
-            productType
             featuredImage { url }
           }
         }
@@ -152,14 +150,6 @@ const M_DISCOUNT = `mutation CartDiscount($cartId: ID!, $discountCodes: [String!
     cart { ${CART_FIELDS} }
     userErrors { message }
     warnings { code message }
-  }
-}`;
-
-/* site ka internal data (set / link / prescription file): cart metafield me, order me nahi dikhta */
-const M_SETDATA = `mutation CartData($metafields: [CartMetafieldsSetInput!]!) {
-  cartMetafieldsSet(metafields: $metafields) {
-    metafields { key }
-    userErrors { message }
   }
 }`;
 
@@ -271,13 +261,14 @@ function linesFor(item, info = {}) {
   const colour = text(item.selectedColor || item.color || optionColour);
   const sku = text(info.sku);
 
-  /* site ka internal data: cart metafield me jaata hai (order ki line me nahi) */
+  /* hidden data: cart page ko dobara banane ke kaam aata hai */
   const prescriberFilled = Object.values(item.prescriber || {}).some(
     (v) => text(v) !== "",
   );
 
+  /* sirf site ke kaam ka data (customer / order me nahi dikhta, khaali fields hat jaati hain).
+     Colour, size, power wagairah visible fields se hi padhe jaate hain. */
   const metaFull = {
-    t: type,
     id: item.id,
     link: item.link || "",
     brand: item.brand || "",
@@ -292,11 +283,20 @@ function linesFor(item, info = {}) {
     prescriber: prescriberFilled ? item.prescriber : null,
   };
 
-  const meta = Object.fromEntries(
-    Object.entries(metaFull).filter(
-      ([, v]) => v !== "" && v !== null && v !== undefined,
+  /* khali values hata do */
+  const meta = JSON.stringify(
+    Object.fromEntries(
+      Object.entries(metaFull).filter(
+        ([, v]) => v !== "" && v !== null && v !== undefined,
+      ),
     ),
   );
+
+  const hidden = [
+    { key: "_set", value: set },
+    { key: "_type", value: type },
+    { key: "_meta", value: meta },
+  ];
 
   /* contact lens: har aankh ki alag line */
   if (item.rightEye || item.leftEye) {
@@ -332,20 +332,20 @@ function linesFor(item, info = {}) {
             ["Prescription File Name", manual ? "" : item.prescriptionFileName],
             ["Prescriber", prescriber],
           ]),
+          ...hidden,
         ],
       });
     });
 
     if (!lines.length) return { error: "Please select at least one eye." };
 
-    return { set, type, meta, lines, contact: true, productId: item.id };
+    return { set, type, lines, contact: true, productId: item.id };
   }
 
   /* frames: ek line, colour / size ke saath */
   return {
     set,
     type,
-    meta,
     lines: [
       {
         merchandiseId: variantId,
@@ -356,6 +356,7 @@ function linesFor(item, info = {}) {
             ["Size", item.selectedSize],
             ["SKU", sku],
           ]),
+          ...hidden,
         ],
       },
     ],
@@ -371,185 +372,13 @@ const numericId = (gid) => {
   return match ? Number(match[1]) : gid;
 };
 
-/* =========================================================
-   SITE KA INTERNAL DATA  (cart metafield  custom.lm_data)
-   { l: { lineId: setKey }, s: { setKey: meta } }
-   Order ki lines me sirf prescription tak ki details jaati hain.
-========================================================= */
-
-const parseData = (cart) => {
+const readMeta = (attrs) => {
   try {
-    const raw = JSON.parse(cart?.lmData?.value || "{}") || {};
-    return { l: raw.l || {}, s: raw.s || {} };
+    return JSON.parse(attrs._meta || "{}") || {};
   } catch {
-    return { l: {}, s: {} };
+    return {};
   }
 };
-
-const PATH_OF = {
-  "contact-lens": "contact-lenses",
-  eyeglasses: "eyeglasses",
-  sunglasses: "sunglasses",
-};
-
-function typeOfLine(line) {
-  if (attrMap(line).Eye) return "contact-lens";
-  const kind = line.merchandise?.product?.productType || "";
-  if (/sun/i.test(kind)) return "sunglasses";
-  if (/eye|frame|spectacle/i.test(kind)) return "eyeglasses";
-  return "item";
-}
-
-/* metafield me data na mile (purana cart / save fail) to line se andaza */
-function deriveMeta(line) {
-  const product = line.merchandise?.product || {};
-  const attrs = attrMap(line);
-  const type = typeOfLine(line);
-  const title = product.title || "";
-  const pack = (title.match(/\(([^)]*pack[^)]*)\)/i) || [])[1] || "";
-  const upload = attrs["Prescription Method"] === "Image Upload";
-
-  const meta = {
-    t: type,
-    id: numericId(product.id),
-    link: product.handle && PATH_OF[type] ? `/${PATH_OF[type]}/${product.handle}` : "",
-    brand: product.vendor || "",
-    pack: pack.trim(),
-    category:
-      type === "contact-lens"
-        ? "Contact Lens"
-        : type === "eyeglasses"
-          ? "Eyeglasses"
-          : type === "sunglasses"
-            ? "Sunglasses"
-            : "",
-  };
-
-  if (type === "contact-lens") {
-    meta.lensKind = /toric|astigmat/i.test(title)
-      ? "Toric"
-      : /multifocal|presbyop/i.test(title)
-        ? "Multifocal"
-        : "Spherical";
-    if (upload) {
-      meta.mode = "upload";
-      meta.file = attrs["Prescription File Name"] || "";
-      meta.fileUrl = attrs.Prescription || "";
-    }
-  }
-
-  return meta;
-}
-
-/* purane carts: line me _set / _type / _meta attributes thi */
-function legacyOf(line) {
-  const attrs = attrMap(line);
-  if (!attrs._set) return null;
-  let meta = {};
-  try {
-    meta = JSON.parse(attrs._meta || "{}") || {};
-  } catch {
-    meta = {};
-  }
-  return { key: attrs._set, meta: { ...meta, t: attrs._type || "item" } };
-}
-
-/* har line ka set aur meta.
-   Pehle naya assignment, phir metafield, phir purani attributes, phir andaza. */
-function buildContext(cart, assigns = []) {
-  const data = parseData(cart);
-  const fresh = new Map(assigns);
-  const setOf = new Map();
-  const metaOf = new Map();
-  const waiting = new Map();
-
-  (cart?.lines?.nodes || []).forEach((line) => {
-    const made = fresh.get(line.id);
-    if (made) {
-      setOf.set(line.id, made.set);
-      if (!metaOf.has(made.set)) metaOf.set(made.set, made.meta);
-      return;
-    }
-
-    const saved = data.l[line.id];
-    if (saved && data.s[saved]) {
-      setOf.set(line.id, saved);
-      metaOf.set(saved, data.s[saved]);
-      return;
-    }
-
-    const legacy = legacyOf(line);
-    if (legacy) {
-      setOf.set(line.id, legacy.key);
-      if (!metaOf.has(legacy.key)) metaOf.set(legacy.key, legacy.meta);
-      return;
-    }
-
-    /* andaza: ek hi product ki Right + Left line ek set */
-    const attrs = attrMap(line);
-    const productId = line.merchandise?.product?.id;
-
-    if (attrs.Eye) {
-      const side = String(attrs.Eye).startsWith("Right") ? "Right" : "Left";
-      const other = side === "Right" ? "Left" : "Right";
-      const open = waiting.get(`${productId}|${other}`);
-
-      if (open) {
-        waiting.delete(`${productId}|${other}`);
-        setOf.set(line.id, open);
-        return;
-      }
-
-      const key = `i${String(line.id).replace(/\D/g, "").slice(-12)}`;
-      setOf.set(line.id, key);
-      metaOf.set(key, deriveMeta(line));
-      waiting.set(`${productId}|${side}`, key);
-      return;
-    }
-
-    setOf.set(line.id, line.id);
-    metaOf.set(line.id, deriveMeta(line));
-  });
-
-  return { setOf, metaOf };
-}
-
-const metaOfLine = (ctx, line) => ctx.metaOf.get(ctx.setOf.get(line.id)) || {};
-
-/* cart ke saath internal data metafield me save karo (badla ho tabhi) */
-async function finalizeData(cart, assigns = []) {
-  if (!cart?.id) return cart;
-
-  const ctx = buildContext(cart, assigns);
-  const next = { l: {}, s: {} };
-
-  (cart.lines?.nodes || []).forEach((line) => {
-    const key = ctx.setOf.get(line.id);
-    next.l[line.id] = key;
-    next.s[key] = ctx.metaOf.get(key) || {};
-  });
-
-  const value = JSON.stringify(next);
-  const current = cart.lmData?.value || "";
-
-  if (value !== current) {
-    try {
-      const data = await shopify(M_SETDATA, {
-        metafields: [
-          { ownerId: cart.id, key: "custom.lm_data", type: "json", value },
-        ],
-      });
-      const errors = data?.cartMetafieldsSet?.userErrors || [];
-      if (errors.length) {
-        console.error("LM DATA SAVE FAILED:", JSON.stringify(errors));
-      }
-    } catch (error) {
-      console.error("LM DATA SAVE FAILED:", error?.message || error);
-    }
-  }
-
-  return { ...cart, lmData: { value } };
-}
 
 function mapCart(cart) {
   if (!cart) {
@@ -563,11 +392,10 @@ function mapCart(cart) {
   }
 
   const groups = new Map();
-  const ctx = buildContext(cart);
 
   (cart.lines?.nodes || []).forEach((line) => {
     const attrs = attrMap(line);
-    const key = ctx.setOf.get(line.id) || line.id;
+    const key = attrs._set || line.id;
 
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push({ line, attrs });
@@ -579,7 +407,7 @@ function mapCart(cart) {
     const { line, attrs } = rows[0];
     const merch = line.merchandise || {};
     const product = merch.product || {};
-    const meta = ctx.metaOf.get(key) || {};
+    const meta = readMeta(attrs);
 
     const price = Number(line.cost?.amountPerQuantity?.amount || 0);
     const compare = Number(line.cost?.compareAtAmountPerQuantity?.amount || 0);
@@ -588,7 +416,7 @@ function mapCart(cart) {
       key,
       id: meta.id ?? numericId(product.id),
       variantId: merch.id,
-      productType: meta.t || "item",
+      productType: attrs._type || "item",
       name: product.title || "",
       brand: meta.brand || attrs.Brand || product.vendor || "",
       manufacturer: meta.manufacturer || "",
@@ -767,8 +595,22 @@ async function markSynced(id) {
 const saveSavedCartId = (ownerId, id) =>
   writeCustomerMeta(ownerId, "cart_id", "single_line_text_field", id);
 
+/* login par purana saved cart wapas aaye to usme laga purana coupon hata do
+   (customer ko coupon dobara khud lagana hoga) */
+async function clearDiscounts(cart) {
+  if (!cart?.id || !(cart.discountCodes || []).length) return cart;
+
+  try {
+    const data = await shopify(M_DISCOUNT, { cartId: cart.id, discountCodes: [] });
+    return unwrap(data.cartDiscountCodesUpdate) || cart;
+  } catch (error) {
+    console.error("Clear old coupon failed:", error?.message || error);
+    return cart;
+  }
+}
+
 /* get par: login hai to saved cart + guest cart ko jodo */
-async function reconcile(guestId, out = { assigns: [] }) {
+async function reconcile(guestId) {
   const meta = await readCustomerMeta();
 
   /* customer API na chale to cart ko normal chalne do */
@@ -811,43 +653,24 @@ async function reconcile(guestId, out = { assigns: [] }) {
   if (guestId && guestId !== savedId) {
     const guest = await loadCart(guestId, false);
 
-    const guestCtx = buildContext(guest);
-    const guestLines = (guest?.lines?.nodes || []).filter(
-      (line) => line.merchandise?.id,
-    );
-
-    const lines = guestLines.map((line) => ({
-      merchandiseId: line.merchandise.id,
-      quantity: line.quantity,
-      attributes: (line.attributes || [])
-        .filter(({ key }) => !String(key).startsWith("_"))
-        .map(({ key, value }) => ({ key, value })),
-    }));
+    const lines = (guest?.lines?.nodes || [])
+      .map((line) => ({
+        merchandiseId: line.merchandise?.id,
+        quantity: line.quantity,
+        attributes: (line.attributes || []).map(({ key, value }) => ({ key, value })),
+      }))
+      .filter((line) => line.merchandiseId);
 
     if (lines.length) {
-      const before = new Set((saved.lines?.nodes || []).map((l) => l.id));
       const data = await shopify(M_ADD, { cartId: saved.id, lines });
       merged = unwrap(data.cartLinesAdd);
-
-      /* nayi lines guest ki lines ke order me aati hain -> unke set yaad rakho */
-      const added = (merged?.lines?.nodes || []).filter((l) => !before.has(l.id));
-      if (added.length === guestLines.length) {
-        added.forEach((line, i) => {
-          const g = guestLines[i];
-          const key = guestCtx.setOf.get(g.id);
-          out.assigns.push([
-            line.id,
-            { set: key, meta: guestCtx.metaOf.get(key) || {} },
-          ]);
-        });
-      }
     }
   }
 
   await saveCartId(saved.id);
   await markSynced(saved.id);
 
-  return merged || saved;
+  return clearDiscounts(merged || saved);
 }
 
 /* mutation ke baad: naya cart ID customer ke naam save karo */
@@ -895,12 +718,8 @@ async function attachBuyer(cart) {
   }
 }
 
-const linesOfSet = (cart, key) => {
-  const ctx = buildContext(cart);
-  return (cart?.lines?.nodes || []).filter(
-    (line) => ctx.setOf.get(line.id) === key,
-  );
-};
+const linesOfSet = (cart, key) =>
+  (cart?.lines?.nodes || []).filter((line) => attrMap(line)._set === key);
 
 /* =========================================================
    ACTIONS
@@ -922,14 +741,7 @@ async function actionAdd(cartId, item) {
     const data = await shopify(M_CREATE, { input: { lines: built.lines } });
     cart = unwrap(data.cartCreate);
     if (cart?.id) await saveCartId(cart.id);
-    return {
-      cart,
-      addedKey: built.set,
-      assigns: (cart?.lines?.nodes || []).map((l) => [
-        l.id,
-        { set: built.set, meta: built.meta },
-      ]),
-    };
+    return { cart, addedKey: built.set };
   }
 
   /* contact lens: alag power = alag product (replace nahi hota).
@@ -958,15 +770,13 @@ async function actionAdd(cartId, item) {
       }),
     );
 
-    /* cart ke lines ko set ke hisaab se group karo */
-    const ctx = buildContext(cart);
+    /* cart ke lines ko _set ke hisaab se group karo */
     const sets = new Map();
     cart.lines.nodes.forEach((line) => {
       const attrs = attrMap(line);
-      const lineMeta = metaOfLine(ctx, line);
-      if (lineMeta.t !== built.type || !attrs.Eye) return;
-      if (String(lineMeta.id) !== String(built.productId)) return;
-      const k = ctx.setOf.get(line.id) || line.id;
+      if (attrs._type !== built.type || !attrs.Eye) return;
+      if (String(readMeta(attrs).id) !== String(built.productId)) return;
+      const k = attrs._set || line.id;
       if (!sets.has(k)) sets.set(k, []);
       sets.get(k).push({ line, attrs, merchandiseId: line.merchandise?.id });
     });
@@ -992,11 +802,10 @@ async function actionAdd(cartId, item) {
     }
   } else {
     /* frames: same variant pehle se cart me ho to quantity badhao */
-    const ctxFrames = buildContext(cart);
     const same = cart.lines.nodes.find(
       (line) =>
         line.merchandise?.id === built.lines[0].merchandiseId &&
-        metaOfLine(ctxFrames, line).t === built.type &&
+        attrMap(line)._type === built.type &&
         !attrMap(line).Eye,
     );
 
@@ -1013,22 +822,13 @@ async function actionAdd(cartId, item) {
 
       return {
         cart: unwrap(data.cartLinesUpdate),
-        addedKey: ctxFrames.setOf.get(same.id) || same.id,
+        addedKey: attrMap(same)._set || same.id,
       };
     }
   }
 
-  const before = new Set(cart.lines.nodes.map((l) => l.id));
   const data = await shopify(M_ADD, { cartId: cart.id, lines: built.lines });
-  const updated = unwrap(data.cartLinesAdd);
-
-  return {
-    cart: updated,
-    addedKey: built.set,
-    assigns: (updated?.lines?.nodes || [])
-      .filter((l) => !before.has(l.id))
-      .map((l) => [l.id, { set: built.set, meta: built.meta }]),
-  };
+  return { cart: unwrap(data.cartLinesAdd), addedKey: built.set };
 }
 
 async function actionUpdate(cartId, { key, side, quantity }) {
@@ -1128,7 +928,6 @@ export async function POST(request) {
     const cartId = await readCartId();
     const loggedIn = Boolean(await getAccessToken());
     let result;
-    const out = { assigns: [] };
 
     if (action === "clear") {
       /* logout ke baad is browser se cart hatao (Shopify cart delete nahi hota) */
@@ -1140,7 +939,7 @@ export async function POST(request) {
     } else if (action === "get") {
       let cart;
       try {
-        cart = loggedIn ? await reconcile(cartId, out) : await loadCart(cartId);
+        cart = loggedIn ? await reconcile(cartId) : await loadCart(cartId);
       } catch (error) {
         if (loggedIn && !error.user) {
           console.error("Cart login sync error:", error);
@@ -1149,7 +948,7 @@ export async function POST(request) {
           throw error;
         }
       }
-      result = { cart, assigns: out.assigns };
+      result = { cart };
     } else if (action === "add") {
       result = await actionAdd(cartId, body.item);
     } else if (action === "update") {
@@ -1162,18 +961,9 @@ export async function POST(request) {
       return NextResponse.json({ error: "Unknown action." }, { status: 400 });
     }
 
-    /* site ka internal data cart metafield me save (order me nahi dikhta) */
-    if (action !== "clear" && result.cart?.id) {
-      result.cart = await finalizeData(result.cart, result.assigns || []);
-    }
-
     /* login hai to cart ko customer se jodo (get par bhi, purane carts ke liye) */
     if (loggedIn && action !== "clear" && result.cart?.id) {
-      const withData = result.cart;
       result.cart = await attachBuyer(result.cart);
-      if (result.cart && !result.cart.lmData?.value && withData?.lmData) {
-        result.cart = { ...result.cart, lmData: withData.lmData };
-      }
     }
 
     /* add/update/remove ke baad cart ID customer ke naam save */
