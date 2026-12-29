@@ -119,6 +119,13 @@
   color: #104b49;
 }
 
+/* Numbers seedhe dikhein: "100%" (purane style ka "I00" nahi) */
+.feature-section .feature-card h3,
+.feature-section .feature-card p {
+  font-variant-numeric: lining-nums;
+  font-feature-settings: "lnum" 1;
+}
+
 /* Keyframes */
 @keyframes shippingPulse {
   0%,

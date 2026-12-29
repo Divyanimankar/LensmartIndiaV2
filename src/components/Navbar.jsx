@@ -511,6 +511,8 @@ function ContactLensMegaMenu({ brands, types, makers }) {
             <h3>
               Clear vision.
               <br />
+
+              
               Everyday comfort.
             </h3>
             <div className="feature-button">
@@ -896,6 +898,7 @@ export default function Navbar({ menu = null }) {
               ),
             })}
 
+            {/* CONTACT LENS (temporarily hidden)
             {renderDesktopCategory({
               href: CONTACT_PAGE,
               label: "CONTACT LENS",
@@ -908,6 +911,7 @@ export default function Navbar({ menu = null }) {
                 />
               ),
             })}
+            */}
 
             <div className={`nav-menu-item ${isOffersActive ? "nav-item-active" : ""}`}>
               <Link href="/sale" className="main-nav-link simple-link sale-nav-link" aria-label="Sale">
@@ -1053,6 +1057,7 @@ export default function Navbar({ menu = null }) {
             <MobileCategoryMenu base="/sunglasses" columns={nav.sunglassesColumns} onNavigate={closeMobileMenu} />
           </MobileAccordion>
 
+          {/* CONTACT LENS (temporarily hidden)
           <MobileAccordion
             title="CONTACT LENS"
             activeMenu={activeMobileMenu}
@@ -1061,6 +1066,7 @@ export default function Navbar({ menu = null }) {
           >
             <MobileContactLensMenu onNavigate={closeMobileMenu} nav={nav} />
           </MobileAccordion>
+          */}
 
           <Link
             href="/sale"

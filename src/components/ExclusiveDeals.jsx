@@ -31,12 +31,12 @@ const deals = [
     alt: "LensMartIndia eyeglasses offer",
     link: "/",
   },
-  {
-    id: 5,
-    image: "/images/deal5.png",
-    alt: "LensMartIndia special eyewear deal",
-    link: "/",
-  },
+  // {
+  //   id: 5,
+  //   image: "/images/deal5.png",
+  //   alt: "LensMartIndia special eyewear deal",
+  //   link: "/",
+  // },
 ];
 
 const AUTO_PLAY_DELAY = 3000;

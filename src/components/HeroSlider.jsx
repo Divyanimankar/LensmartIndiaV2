@@ -39,6 +39,7 @@ const slides = [
     photoLq: "/images/hero-eye-photo-lq.webp",
     cutout: "/images/hero-cut-eye.webp",
   },
+  /* 3rd slider (Contact lenses) - abhi hide hai. Wapas laane ke liye is comment ko hata do.
   {
     id: 3,
     tone: "lens",
@@ -53,6 +54,7 @@ const slides = [
     photo: "/images/hero-lens-photo.webp",
     photoLq: "/images/hero-lens-photo-lq.webp",
   },
+  */
 ];
 
 const AUTO_PLAY_DELAY = 3000;

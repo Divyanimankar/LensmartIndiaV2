@@ -131,7 +131,8 @@
 
 .shop-category-card {
   position: relative;
-  flex: 1 1 0;                      /* CHANGED: 3 cards barabar width */
+  /* 3 cards ki barabar width (pehle jaisi). 4th card arrow se scroll hota hai */
+  flex: 0 0 calc((100% - 40px) / 3);
   min-width: 0;
 
   /* HORIZONTAL (landscape) card - images 4:3 ratio mein rakho, e.g. 1200x900 */
@@ -231,7 +232,7 @@
   .shop-category-header { margin-bottom: 24px; }
   .shop-category-slider { gap: 16px; }
   .shop-category-card {
-    flex: 1 1 0;                    /* CHANGED: 3 cards barabar width */
+    flex: 0 0 calc((100% - 32px) / 3);
     border-radius: 14px;
   }
 
@@ -347,4 +348,28 @@
   height: 1px;
   background: #b08d57;
   margin: 0 auto 22px;
+}
+
+/* ==========================================
+   ARROWS: heading ke right me
+========================================== */
+
+.shop-category-header {
+  position: relative;
+}
+
+.category-arrows {
+  position: absolute;
+  right: 0;
+  bottom: -3px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* mobile par swipe chalta hai, isliye arrows nahi */
+@media (max-width: 600px) {
+  .category-arrows {
+    display: none;
+  }
 }

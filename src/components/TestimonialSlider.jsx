@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -5,13 +6,7 @@ import gsap from "gsap";
 import { useAutoAdvance } from "@/lib/motion";
 import "../styles/testimonial.css";
 
-
 const testimonials = [
-  {
-    text: "The delivery is fast, next-day in Mumbai. The prescription verification was completely online and verified by their optometrists in 10 mins. Exceptional service!",
-    name: "Rohan Malhotra",
-    role: "Contact lens customer, Mumbai",
-  },
   {
     text: "The frame fit perfectly even though I ordered online. The lenses are crisp, and the anti-glare coating really helps during long hours on the laptop.",
     name: "Sneha Kulkarni",
@@ -23,9 +18,14 @@ const testimonials = [
     role: "Sunglasses customer, Bengaluru",
   },
   {
-    text: "I had a very smooth shopping experience. The lenses were genuine, well packed, and delivered quickly. I will definitely order again.",
+    text: "I ordered computer glasses for my daily office work. They are comfortable to wear for long hours, and the frame looks stylish too.",
+    name: "Rahul Sharma",
+    role: "Computer glasses customer, Mumbai",
+  },
+  {
+    text: "I bought reading glasses for my mother. She finds them very comfortable, and the quality is excellent. The delivery was also quick.",
     name: "Priya Sharma",
-    role: "Contact lens customer, Delhi",
+    role: "Reading glasses customer, Delhi",
   },
   {
     text: "They checked my prescription details carefully and confirmed with me before making the lenses. The final pair matched exactly what I needed.",
@@ -38,9 +38,9 @@ const testimonials = [
     role: "Sunglasses customer, Jaipur",
   },
   {
-    text: "The website was easy to use and I found my preferred contact lenses at a good price. Customer support was also very helpful.",
+    text: "The computer glasses are lightweight and comfortable. I spend most of my day working on a laptop, and I really like their stylish design.",
     name: "Amit Verma",
-    role: "Contact lens customer, Hyderabad",
+    role: "Computer glasses customer, Hyderabad",
   },
   {
     text: "I ordered progressive lenses for my father. The team explained every option patiently, and he got used to them within a few days.",
@@ -48,12 +48,12 @@ const testimonials = [
     role: "Eyeglasses customer, Kochi",
   },
   {
-    text: "Monthly lenses here cost less than my local store, and they arrived sealed with a fresh expiry date. Reordering takes two minutes.",
+    text: "I was looking for simple and comfortable reading glasses. The quality, fitting, and overall shopping experience were really good.",
     name: "Ananya Desai",
-    role: "Contact lens customer, Ahmedabad",
+    role: "Reading glasses customer, Ahmedabad",
   },
   {
-    text: "I bought a pair as a gift and the packaging was lovely. My brother has not taken them off since, and he keeps getting compliments.",
+    text: "I bought a pair of sunglasses as a gift and the packaging was lovely. My brother has not taken them off since, and he keeps getting compliments.",
     name: "Meera Joshi",
     role: "Sunglasses customer, Nagpur",
   },
@@ -82,12 +82,16 @@ export default function TestimonialCommunity() {
 
   const goTo = (next, direction) => {
     const target = ((next % total) + total) % total;
+
     if (busy.current || target === currentRef.current) return;
 
-    const dir = direction ?? (target > currentRef.current ? 1 : -1);
+    const dir =
+      direction ?? (target > currentRef.current ? 1 : -1);
 
     const fromEl = slideRefs.current[currentRef.current];
     const toEl = slideRefs.current[target];
+
+    if (!fromEl || !toEl) return;
 
     busy.current = true;
     currentRef.current = target;
@@ -101,14 +105,20 @@ export default function TestimonialCommunity() {
     }
 
     const fromWords = fromEl.querySelectorAll(".tc-word");
-    const fromRest = fromEl.querySelectorAll(".tc-quote-mark, .tc-author");
+    const fromRest = fromEl.querySelectorAll(
+      ".tc-quote-mark, .tc-author"
+    );
+
     const toWords = toEl.querySelectorAll(".tc-word");
     const toMark = toEl.querySelector(".tc-quote-mark");
     const toAuthor = toEl.querySelector(".tc-author");
 
     gsap
-      .timeline({ onComplete: () => (busy.current = false) })
-      // old review: words slip out through their masks
+      .timeline({
+        onComplete: () => {
+          busy.current = false;
+        },
+      })
       .to(fromWords, {
         yPercent: -110 * dir,
         duration: 0.35,
@@ -116,18 +126,26 @@ export default function TestimonialCommunity() {
       })
       .to(
         fromRest,
-        { opacity: 0, duration: 0.3, ease: "power1.in" },
+        {
+          opacity: 0,
+          duration: 0.3,
+          ease: "power1.in",
+        },
         0
       )
       .set(fromEl, { autoAlpha: 0 })
       .set(fromWords, { yPercent: 0 })
       .set(fromRest, { opacity: 1 })
       .set(toEl, { autoAlpha: 1 })
-      // new review: words rise in
       .fromTo(
         toWords,
         { yPercent: 110 * dir },
-        { yPercent: 0, duration: 0.7, stagger: 0.01, ease: "power3.out" }
+        {
+          yPercent: 0,
+          duration: 0.7,
+          stagger: 0.01,
+          ease: "power3.out",
+        }
       )
       .fromTo(
         toMark,
@@ -149,33 +167,50 @@ export default function TestimonialCommunity() {
       .fromTo(
         toAuthor,
         { opacity: 0, y: 14 },
-        { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.6,
+          ease: "power2.out",
+        },
         "<0.25"
       );
   };
 
   useEffect(() => {
     slideRefs.current.forEach((el, i) => {
-      if (el) gsap.set(el, { autoAlpha: i === 0 ? 1 : 0 });
+      if (el) {
+        gsap.set(el, { autoAlpha: i === 0 ? 1 : 0 });
+      }
     });
 
     return () => {
       gsap.killTweensOf(slideRefs.current);
+
       slideRefs.current.forEach((el) => {
-        if (el) gsap.killTweensOf(el.querySelectorAll("*"));
+        if (el) {
+          gsap.killTweensOf(el.querySelectorAll("*"));
+        }
       });
     };
   }, []);
 
-  // Quotes are text people need to read, so this one waits 5 s (the other
-  // carousels use 3 s). Pauses on hover / focus / touch like the rest.
-  useAutoAdvance(sectionRef, () => goTo(currentRef.current + 1, 1), {
-    delay: 5000,
-  });
+  useAutoAdvance(
+    sectionRef,
+    () => goTo(currentRef.current + 1, 1),
+    {
+      delay: 5000,
+    }
+  );
 
   const handleKeyDown = (e) => {
-    if (e.key === "ArrowLeft") goTo(currentRef.current - 1, -1);
-    if (e.key === "ArrowRight") goTo(currentRef.current + 1, 1);
+    if (e.key === "ArrowLeft") {
+      goTo(currentRef.current - 1, -1);
+    }
+
+    if (e.key === "ArrowRight") {
+      goTo(currentRef.current + 1, 1);
+    }
   };
 
   const handlePointerDown = (e) => {
@@ -184,8 +219,10 @@ export default function TestimonialCommunity() {
 
   const handlePointerUp = (e) => {
     if (dragStartX.current === null) return;
+
     const dx = e.clientX - dragStartX.current;
     dragStartX.current = null;
+
     if (Math.abs(dx) > 50) {
       const dir = dx < 0 ? 1 : -1;
       goTo(currentRef.current + dir, dir);
@@ -201,15 +238,19 @@ export default function TestimonialCommunity() {
       aria-label="Customer testimonials"
     >
       <div className="tc-container">
-        {/* LEFT: heading + arrows */}
+
+        {/* LEFT: Heading + Arrows */}
+
         <div className="tc-left">
           <div className="tc-head">
             <h2 className="tc-title">
               Loved by our <strong>customers.</strong>
             </h2>
+
             <p className="tc-sub">
-              Here&apos;s what people had to say about our eyeglasses,
-              sunglasses and contact lenses.
+              Here's what people had to say about our
+              eyeglasses, sunglasses, computer glasses
+              and reading glasses.
             </p>
           </div>
 
@@ -217,7 +258,9 @@ export default function TestimonialCommunity() {
             <button
               type="button"
               className="tc-arrow"
-              onClick={() => goTo(currentRef.current - 1, -1)}
+              onClick={() =>
+                goTo(currentRef.current - 1, -1)
+              }
               aria-label="Previous testimonial"
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -228,7 +271,9 @@ export default function TestimonialCommunity() {
             <button
               type="button"
               className="tc-arrow"
-              onClick={() => goTo(currentRef.current + 1, 1)}
+              onClick={() =>
+                goTo(currentRef.current + 1, 1)
+              }
               aria-label="Next testimonial"
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -238,7 +283,8 @@ export default function TestimonialCommunity() {
           </div>
         </div>
 
-        {/* RIGHT: quotes */}
+        {/* RIGHT: Testimonials */}
+
         <div
           className="tc-track"
           onPointerDown={handlePointerDown}
@@ -251,27 +297,43 @@ export default function TestimonialCommunity() {
               ref={(el) => (slideRefs.current[i] = el)}
               aria-hidden={i !== current}
             >
-              <span className="tc-quote-mark" aria-hidden="true">
+              <span
+                className="tc-quote-mark"
+                aria-hidden="true"
+              >
                 &ldquo;
               </span>
 
               <blockquote className="tc-quote">
-                {`${item.text}\u201D`.split(" ").map((word, w) => (
-                  <span key={w}>
-                    <span className="tc-word-mask">
-                      <span className="tc-word">{word}</span>
-                    </span>{" "}
-                  </span>
-                ))}
+                {`${item.text}\u201D`
+                  .split(" ")
+                  .map((word, w) => (
+                    <span key={w}>
+                      <span className="tc-word-mask">
+                        <span className="tc-word">
+                          {word}
+                        </span>
+                      </span>{" "}
+                    </span>
+                  ))}
               </blockquote>
 
               <figcaption className="tc-author">
-                <span className="tc-avatar" aria-hidden="true">
+                <span
+                  className="tc-avatar"
+                  aria-hidden="true"
+                >
                   {initials(item.name)}
                 </span>
+
                 <span className="tc-author-info">
-                  <span className="tc-name">{item.name}</span>
-                  <span className="tc-role">{item.role}</span>
+                  <span className="tc-name">
+                    {item.name}
+                  </span>
+
+                  <span className="tc-role">
+                    {item.role}
+                  </span>
                 </span>
               </figcaption>
             </figure>

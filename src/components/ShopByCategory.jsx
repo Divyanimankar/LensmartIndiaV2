@@ -1,27 +1,36 @@
 "use client";
 
-// import { useCallback, useEffect, useRef, useState } from "react";  // arrows comment hone se ab zaroorat nahi
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-// import { useAutoAdvance } from "@/lib/motion";  // arrows/auto-advance comment
+// import { useAutoAdvance } from "@/lib/motion";  // auto-advance abhi band hai
 import "../styles/shopByCategory.css";
 
 /*
   Card par image dikhti hai.
   Hover karne par neeche category ka naam aata hai.
+
+  NOTE: Computer Glasses aur Reading Glasses ki image public/images me daalni hai:
+    /images/categorycomputerglasses.png
+    /images/categoryreadingglasses.png
+  (size same rakho jo baaki cards ki hai, 4:3, jaise 1200x900)
 */
 const categories = [
   { id: 1, title: "Eyeglasses", image: "/images/categoryeyeglasses.png", link: "/eyeglasses" },
   { id: 2, title: "Sunglasses", image: "/images/categorysunglasses.png", link: "/sunglasses" },
-  { id: 3, title: "Contact Lens", image: "/images/categorycontactlens.png", link: "/contact-lenses" },
-  // { id: 4, title: "Special Power", image: "/images/categoryspecialpower.png", link: "/special-power" },
-  // { id: 5, title: "Computer Glasses", image: "/images/categorycomputerglasses.png", link: "/computer-glasses" },
-  // { id: 6, title: "Smart Glasses", image: "/images/categorysmartglasses.png", link: "/smart-glasses" },
+  { id: 3, title: "Computer Glasses", image: "/images/categorycomputerglasses.webp", link: "/eyeglasses/need/blue-light" },
+  { id: 4, title: "Reading Glasses", image: "/images/categoryreadingglasses.webp", link: "/eyeglasses/need/readers" },
+
+  /* Contact Lens - abhi hide hai. Wapas laane ke liye is line ka // hata do.
+  { id: 5, title: "Contact Lens", image: "/images/categorycontactlens.png", link: "/contact-lenses" },
+  */
+
+  // { id: 6, title: "Special Power", image: "/images/categoryspecialpower.png", link: "/special-power" },
+  // { id: 7, title: "Smart Glasses", image: "/images/categorysmartglasses.png", link: "/smart-glasses" },
 ];
 
 export default function ShopByCategory() {
-  /* ---------- ARROWS + AUTO-ADVANCE (commented) ----------
+  /* ---------- ARROWS ---------- */
   const sliderRef = useRef(null);
-  const sectionRef = useRef(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(true);
 
@@ -53,25 +62,14 @@ export default function ShopByCategory() {
     slider.scrollBy({ left: direction * step, behavior: "smooth" });
   }, []);
 
-  const advance = useCallback(() => {
-    const slider = sliderRef.current;
-    if (!slider) return;
-    const atEnd = slider.scrollLeft >= slider.scrollWidth - slider.clientWidth - 4;
-    if (atEnd) slider.scrollTo({ left: 0, behavior: "smooth" });
-    else scrollByCard(1);
-  }, [scrollByCard]);
-  useAutoAdvance(sectionRef, advance);
-  ---------------------------------------------------------- */
-
   return (
     <section className="shop-category-section">
       <div className="shop-category-container">
 
-        {/* HEADING (center) + ARROWS (commented) */}
+        {/* HEADING (center) + ARROWS (right) */}
         <div className="shop-category-header">
           <h2 className="shop-category-heading">SHOP BY CATEGORY</h2>
 
-          {/*
           <div className="category-arrows">
             <button
               type="button"
@@ -97,11 +95,14 @@ export default function ShopByCategory() {
               </svg>
             </button>
           </div>
-          */}
         </div>
 
         {/* SLIDER */}
-        <div className="shop-category-slider">
+        <div
+          className="shop-category-slider"
+          ref={sliderRef}
+          onScroll={updateArrows}
+        >
           {categories.map((category) => (
             <Link
               href={category.link}

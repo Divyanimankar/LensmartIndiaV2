@@ -90,7 +90,7 @@ export default function Footer() {
             </Link>
 
             <p className="footer-description">
-              Eyeglasses, sunglasses, contact lenses and
+              Eyeglasses, sunglasses and
               eyewear essentials in one place.
             </p>
 
@@ -139,12 +139,12 @@ export default function Footer() {
 
             {/* TODO: asli phone number daalo */}
             <a
-              href="tel:+919876543210"
+              href="tel:+918866909888"
               className="footer-contact-item"
             >
               <FaPhoneAlt />
 
-              <span>+91 98765 43210</span>
+              <span>+91 88669 98888</span>
             </a>
 
             <a
@@ -157,7 +157,7 @@ export default function Footer() {
             </a>
 
             <p className="footer-working-hours">
-              Mon - Sat | 9:00 AM - 7:00 PM
+              Mon - Sun | 10 AM to 6 PM
             </p>
 
           </div>
@@ -248,8 +248,16 @@ export default function Footer() {
               </li>
 
               <li>
-                <Link href="/collections/contact-lenses">Contact Lenses</Link>
+                <Link href="/collections/computerglasses">Computer Glasses</Link>
               </li>
+
+              <li>
+                <Link href="/collections/readingglasses">Reading Glasses</Link>
+              </li>
+
+              {/* <li>
+                <Link href="/collections/contact-lenses">Contact Lenses</Link>
+              </li> */}
 
               {/* Solutions: jab page ready ho tab ye line uncomment karke sahi URL daalo
               <li>
@@ -284,7 +292,7 @@ export default function Footer() {
 
 
           {/* CONTACT LENSES */}
-          <div className="footer-column">
+          {/* <div className="footer-column">
             <h3 className="footer-heading">CONTACT LENSES</h3>
 
             <ul className="footer-links">
@@ -312,7 +320,7 @@ export default function Footer() {
                 <Link href="/lens-type/color">Color Lenses</Link>
               </li>
             </ul>
-          </div>
+          </div> */}
 
 
           {/* HELP */}
@@ -324,9 +332,9 @@ export default function Footer() {
                 <Link href="/pages/how-to-order">How to order</Link>
               </li>
 
-              <li>
+              {/* <li>
                 <Link href="/pages/prescription-guide">Prescription guide</Link>
-              </li>
+              </li> */}
 
               <li>
                 <Link href="/pages/faq">FAQs</Link>

@@ -90,7 +90,7 @@ export default function HomePage() {
         {/* ==========================================
           cONTACT LENSES BESTSELLERS
       ========================================== */}
-        <LensBestseller />
+        {/* <LensBestseller /> */}
 
 
       {/* ==========================================

@@ -14,6 +14,8 @@ const features = [
     ),
     className: "shipping-icon",
   },
+
+  /* "We Customize" - abhi hide hai (client ko nahi chahiye). Wapas laane ke liye is comment ko hata do.
   {
     id: 2,
     title: "We Customize",
@@ -23,6 +25,22 @@ const features = [
       <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
         <circle cx="24" cy="24" r="17" />
         <path d="M24 13V24L32 29" />
+      </svg>
+    ),
+    className: "customize-icon",
+  },
+  */
+
+  /* "We Customize" ki jagah: trust badhane wala naya card */
+  {
+    id: 2,
+    title: "100% Genuine Products",
+    description:
+      "Original eyewear from trusted brands, delivered to your door.",
+    icon: (
+      <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <path d="M24 5L8 11V23C8 33 15 41 24 44C33 41 40 33 40 23V11L24 5Z" />
+        <path d="M16 24L22 30L32 18" />
       </svg>
     ),
     className: "customize-icon",
