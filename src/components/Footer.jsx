@@ -144,7 +144,7 @@ export default function Footer() {
             >
               <FaPhoneAlt />
 
-              <span>+91 88669 98888</span>
+              <span>+91 88669 09888</span>
             </a>
 
             <a
