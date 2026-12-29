@@ -42,8 +42,6 @@
 
 .updatedAbout-Banner {
   width: 100%;
-  height: 65vh;
-  /* min-height: 300px;/ */
   overflow: hidden;
   background: #0b393b;
 }
@@ -51,9 +49,7 @@
 .updatedAbout-Banner-Image {
   display: block;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
+  height: auto;
 }
 
 

@@ -33,6 +33,7 @@
   object-fit: cover;
 }
 .sale-page a {
+  /* background: #000000a8; */
   color: inherit;
   text-decoration: none;
 }
@@ -1959,5 +1960,21 @@
   .sale-faq__icon {
     transition: none !important;
     transform: none !important;
+  }
+}
+
+
+/* offers.css ke bilkul end mein paste karo */
+
+/* Promo section: image poora box bhare, andar white gap na rahe */
+.sale-promo .sale-promo__product-image {
+  object-fit: cover;
+  padding: 0;
+}
+
+/* offers.css ke bilkul end mein paste karo */
+@media (min-width: 761px) {
+  .sale-category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

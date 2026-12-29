@@ -189,7 +189,7 @@ export default async function ContactUsPage() {
                 <strong>{email.heading}</strong>
                 <p>{email.body}</p>
               </div>
-              <span className="contact-quick-go" aria-hidden="true">→</span>
+              {/* <span className="contact-quick-go" aria-hidden="true">→</span> */}
             </a>
 
             <div className="contact-quick-card">

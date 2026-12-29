@@ -12,6 +12,7 @@ import { useProductFilters } from "@/hooks/useProductFilters";
 import { createSlug } from "@/lib/slug";
 import BrandsWeCarry from "@/components/BrandsWeCarry";
 import CollectionHero from "@/components/CollectionHero";
+import CollectionDescription from "@/components/CollectionDescription";
 import {
   CATALOGS,
   GROUPS,
@@ -34,7 +35,15 @@ const SORT_OPTIONS = [
 
 const PER_PAGE = 12;
 
-function GlassesContent({ category, group, slug, products, banner = null }) {
+function GlassesContent({
+  category,
+  group,
+  slug,
+  products,
+  banner = null,
+  collectionHtml = null,
+  collectionFaqs = [],
+}) {
   const cat = CATALOGS[category];
   const { pre, name, post } = getHeadingParts(category, group, slug, products);
 
@@ -249,6 +258,23 @@ function GlassesContent({ category, group, slug, products, banner = null }) {
         onClose={() => setMobileFiltersOpen(false)}
         productLabel="Product"
       />
+
+      {/* DESCRIPTION + FAQ + BRANDS (Shopify collection se) */}
+      <div
+        className="glasses-collection-description"
+        style={{ maxWidth: 1400, margin: "0 auto", padding: "0 24px" }}
+      >
+        <CollectionDescription
+          type={category}
+          products={baseProducts}
+          descriptionHtml={collectionHtml}
+          override={
+            collectionFaqs && collectionFaqs.length
+              ? { faqs: collectionFaqs }
+              : undefined
+          }
+        />
+      </div>
 
       {/* <GlassesBrand /> */}
       <BrandsWeCarry />

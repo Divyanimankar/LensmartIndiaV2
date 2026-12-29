@@ -14,11 +14,11 @@ export default function AnnouncementBar() {
       type: "shipping",
     },
     {
-      text: "Get ₹100 OFF on your first order",
+      text: "Get ₹10 OFF on your first order",
       type: "offer",
     },
     {
-      text: "100% Genuine Contact Lenses",
+      text: "100% Genuine eyeglasses & Sunglasses",
       type: "genuine",
     },
     {

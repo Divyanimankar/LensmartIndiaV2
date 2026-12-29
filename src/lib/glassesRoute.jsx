@@ -23,14 +23,15 @@ function handleCandidates(category, slug) {
   return list;
 }
 
-async function loadBanner(category, slug) {
+/* Poori Shopify collection (banner + description + FAQ) */
+async function loadCollection(category, slug) {
   try {
     for (const handle of handleCandidates(category, slug)) {
       const found = await getCollection(handle);
-      if (found) return found.banner || null;
+      if (found) return found;
     }
   } catch {
-    /* banner nahi mila to purana hero dikhega */
+    /* collection nahi mili to purana hero / default text dikhega */
   }
   return null;
 }
@@ -53,7 +54,7 @@ export function makeRoute(category, group) {
 
       if (getProductsFor(category, group, slug, products).length === 0) notFound();
 
-      const banner = await loadBanner(category, slug);
+      const collection = await loadCollection(category, slug);
 
       return (
         <GlassesCatalogPage
@@ -61,7 +62,9 @@ export function makeRoute(category, group) {
           group={group}
           slug={slug}
           products={products}
-          banner={banner}
+          banner={collection?.banner || null}
+          collectionHtml={collection?.descriptionHtml || null}
+          collectionFaqs={collection?.faqs || []}
         />
       );
     },
