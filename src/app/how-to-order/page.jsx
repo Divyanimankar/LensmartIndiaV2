@@ -35,8 +35,8 @@ const FALLBACK = {
     heading: "Your perfect lenses.",
     highlight: "Just a few steps away.",
     body: "Shopping for contact lenses should feel easy. Follow our simple guide to find your lenses, select your prescription and place your order with confidence.",
-    buttonText: "Explore lenses",
-    buttonUrl: "/all-products",
+    buttonText: "Explore eyeglasses",
+    buttonUrl: "/collections/eyeglasses",
     list: ["Easy ordering", "Prescription guidance", "Convenient checkout"],
   },
   process: {
@@ -71,8 +71,8 @@ const FALLBACK = {
     heading: "Your next pair starts",
     highlight: "here.",
     body: "Find the lenses that fit your needs and get started.",
-    buttonText: "Shop contact lenses",
-    buttonUrl: "/all-products",
+    buttonText: "Shop eyeglasses",
+    buttonUrl: "/collections/eyeglasses",
   },
 };
 
@@ -210,12 +210,24 @@ export default async function HowToOrderPage() {
     : FALLBACK_FAQS;
 
   const content = {
-    hero: resolve(heroBlock, FALLBACK.hero),
+    /* Hero button hamesha "Explore eyeglasses" par jayega (Shopify me kuch bhi ho).
+       Shopify se control karna ho to neeche ki 2 lines (buttonText, buttonUrl) hata do. */
+    hero: {
+      ...resolve(heroBlock, FALLBACK.hero),
+      buttonText: FALLBACK.hero.buttonText,
+      buttonUrl: FALLBACK.hero.buttonUrl,
+    },
     process: resolve(processBlock, FALLBACK.process),
     guide: { ...resolve(guideBlock, FALLBACK.guide), steps },
     reminder: resolve(reminderBlock, FALLBACK.reminder),
     help: { ...resolve(helpBlock, FALLBACK.help), faqs: faqs.length ? faqs : FALLBACK_FAQS },
-    cta: resolve(ctaBlock, FALLBACK.cta),
+    /* Bottom button hamesha "Shop eyeglasses" par jayega (Shopify me kuch bhi ho).
+       Shopify se control karna ho to neeche ki 2 lines (buttonText, buttonUrl) hata do. */
+    cta: {
+      ...resolve(ctaBlock, FALLBACK.cta),
+      buttonText: FALLBACK.cta.buttonText,
+      buttonUrl: FALLBACK.cta.buttonUrl,
+    },
   };
 
   return (

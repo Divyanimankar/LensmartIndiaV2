@@ -3,291 +3,142 @@
 import { useEffect, useState } from "react";
 import { useBump, useStoredCount, useStoredUnits } from "@/lib/motion";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import "../styles/navbar.css";
 import { createSlug } from "@/lib/slug";
-import { LENS_TYPES } from "@/lib/lensTypes";
 import SearchBox from "./SearchBox";
 
 /* =========================================================
-   STORE CONFIG
+   NAVBAR:  HOME | BRANDS | MEN | WOMEN | KIDS | SALE | ABOUT US
+
+   MEN / WOMEN / KIDS  ->  Eyeglasses, Sunglasses,
+                           Computer Glasses, Reading Glasses
+   (Shape filter ab page ke filter me hai, menu me nahi)
+
+   IMAGES:  har tile ki apni alag image hai (neeche NAV_IMAGES me).
+   Image public/images/nav/ folder me daalo:
+     MEN / WOMEN / KIDS tiles -> portrait 4:5 (jaise 800x1000)
+     BRANDS tiles             -> landscape 4:3 (jaise 1200x900)
+   Agar file .jpg ya .png hai to NAV_IMAGES me sirf us line ka extension badlo.
+   Image na mile to fallback image dikhti hai, menu kabhi khaali nahi dikhega.
 ========================================================= */
 
-const QUICK_LINKS = [
-  { label: "Aviator sunglasses", href: "/collections/aviator-sunglasses" },
-  { label: "Blue light glasses", href: "/eyeglasses/need/blue-light" },
-  { label: "Guess", href: "/collections/guess-sunglasses" },
-  { label: "Reading glasses", href: "/eyeglasses/need/readers" },
-  { label: "New arrivals", href: "/eyeglasses/new-arrivals" },
-];
+const NAV_IMAGES = {
+  brands: {
+    eyeglasses: "/images/brands-eyeglasses.webp",
+    sunglasses: "/images/brands-sunglasses.webp",
+  },
+  men: {
+    eyeglasses: "/images/men-eyeglasses.webp",
+    sunglasses: "/images/men-sunglasses.webp",
+    computer: "/images/men-computer.webp",
+    reading: "/images/men-reading.webp",
+  },
+  women: {
+    eyeglasses: "/images/women-eyeglasses.webp",
+    sunglasses: "/images/women-sunglasses.webp",
+    computer: "/images/women-computer.webp",
+    reading: "/images/women-reading.webp",
+  },
+  kids: {
+    eyeglasses: "/images/kids-eyeglasses.webp",
+    sunglasses: "/images/kids-sunglasses.webp",
+    computer: "/images/kids-computer.webp",
+    reading: "/images/kids-reading.webp",
+  },
+};
 
-const sharedShapes = [
-  { label: "Square" },
-  { label: "Rectangle" },
-  { label: "Round" },
-  { label: "Oval" },
-  { label: "Cat-Eye" },
-  { label: "Geometric" },
-  { label: "Aviator" },
-];
-
-/* ---------------------------------------------------------
-   EYEGLASSES MENU
-   Matches the eyeglasses product data / sidebar filters:
-   - categories: Men, Women, Kids, Unisex
-   - shapes: only the shapes that have products (Geometric and
-     Aviator removed, Butterfly added)
-   - brands: the brands that exist in the data. Every column keeps
-     7 links or fewer so the mega menu stays the same height.
-   - "Shop by Types" column is removed for now because the
-     products have no lens-type data. To bring it back, add
-     `types` to the products and paste the old column back.
---------------------------------------------------------- */
-const eyeglassesShapes = [
-  { label: "Square" },
-  { label: "Rectangle" },
-  { label: "Round" },
-  { label: "Oval" },
-  { label: "Cat-Eye" },
-  { label: "Butterfly" },
-];
-
-const eyeglassesColumns = [
+/* MEN / WOMEN / KIDS ke andar ke 4 items */
+const GLASS_ITEMS = [
   {
-    title: "Shop by category",
-    group: "category",
-    param: "category",
-    links: [
-      { label: "All Eyeglasses", href: "/collections/eyeglasses", strong: true },
-      { label: "Women" },
-      { label: "Men" },
-      { label: "Kids" },
-      { label: "Unisex" },
-      { label: "New Arrivals", slug: "new-arrivals", badge: "New" },
-      { label: "Bestsellers", badge: "Hot" },
-    ],
+    key: "eyeglasses",
+    label: "Eyeglasses",
+    suffix: "eyeglasses",
+    fallback: "/images/eyeglasses.webp",
   },
   {
-    title: "Shop by shape",
-    group: "shape",
-    param: "shape",
-    links: eyeglassesShapes,
+    key: "sunglasses",
+    label: "Sunglasses",
+    suffix: "sunglasses",
+    fallback: "/images/sunglasses.png",
   },
   {
-    title: "Shop by brand",
-    group: "brand",
-    param: "brand",
-    links: [
-      { label: "IDEE" },
-      { label: "Irus" },
-      { label: "Fila" },
-      { label: "Guess", badge: "Popular" },
-      { label: "Ana Hickmann" },
-      { label: "Furla" },
-      // { label: "IDEE Young" },
-      // { label: "Just Cavalli" },
-      { label: "Shop All Brands", href: "/collections/eyeglasses", cta: true },
-    ],
+    key: "computer",
+    label: "Computer Glasses",
+    suffix: "computer-glasses",
+    fallback: "/images/categorycomputerglasses.png",
+  },
+  {
+    key: "reading",
+    label: "Reading Glasses",
+    suffix: "reading-glasses",
+    fallback: "/images/categoryreadingglasses.png",
   },
 ];
 
-/* ---------------------------------------------------------
-   SUNGLASSES MENU
-   Matches the sunglasses product data / sidebar filters:
-   - categories: Men, Women, Kids, Unisex (Sport removed)
-   - shapes: + Butterfly, Navigator (Wayfarer removed)
-   - brands: the brands that exist in the data
-   - "Shop by Types" column is removed for now because the
-     products have no lens-type data. To bring it back, add
-     `types` to the products and paste the old column back.
---------------------------------------------------------- */
-const sunglassesColumns = [
+/* handle = Shopify collection ka naam:
+   /collections/mens-sunglasses, /collections/womens-computer-glasses,
+   /collections/kids-reading-glasses ... */
+const GENDERS = [
+  { key: "men", label: "MEN", title: "Men", handle: "mens" },
+  { key: "women", label: "WOMEN", title: "Women", handle: "womens" },
+  { key: "kids", label: "KIDS", title: "Kids", handle: "kids" },
+];
+
+/* Brands (dono me same 3 brands) */
+const EYEGLASS_BRANDS = [
+  { label: "IDEE" },
+  { label: "IDEE Young" },
+  { label: "IDEE Black" },
+];
+
+const SUNGLASS_BRANDS = [
+  { label: "IDEE" },
+  { label: "IDEE Young" },
+  { label: "IDEE Black" },
+];
+
+const BRAND_TILES = [
   {
-    title: "Shop by category",
-    group: "category",
-    param: "type",
-    links: [
-      { label: "All Sunglasses", href: "/collections/sunglasses", strong: true },
-      { label: "Women" },
-      { label: "Men" },
-      { label: "Kids" },
-      { label: "Unisex" },
-      { label: "New Arrivals", slug: "new-arrivals", badge: "New" },
-      { label: "Bestsellers", badge: "Hot" },
-    ],
+    label: "Eyeglasses",
+    sub: "Shop all brands",
+    href: "/collections/eyeglasses",
+    image: NAV_IMAGES.brands.eyeglasses,
+    fallback: "/images/eyeglasses.webp",
   },
   {
-    title: "Shop by shape",
-    group: "shape",
-    param: "shape",
-    links: [
-      ...sharedShapes,
-      // { label: "Butterfly" },
-      // { label: "Navigator" },
-    ],
-  },
-  {
-    title: "Shop by brand",
-    group: "brand",
-    param: "brand",
-    links: [
-      { label: "IDEE" },
-      { label: "IDEE Young" },
-      { label: "Irus" },
-      { label: "Police" },
-      { label: "Fila" },
-      { label: "Guess", badge: "Popular" },
-      // { label: "Furla" },
-      // { label: "Roberto Cavalli" },
-      // { label: "Chopard" },
-      // { label: "Moscot" },
-      { label: "Shop All Brands", href: "/collections/sunglasses", cta: true },
-    ],
+    label: "Sunglasses",
+    sub: "Shop all brands",
+    href: "/collections/sunglasses",
+    image: NAV_IMAGES.brands.sunglasses,
+    fallback: "/images/sunglasses.png",
   },
 ];
 
 /* =========================================================
-   CONTACT LENS LINKS
-   - Lens type  -> filter on /all-products (query string)
-   - Brand      -> /brands/[slug]
-   - Manufacturer -> /manufacturer/[slug]
+   LINK HELPERS
 ========================================================= */
 
-const CONTACT_PAGE = "/collections/contact-lenses";
+const HANDLE_OF = Object.fromEntries(GENDERS.map((g) => [g.key, g.handle]));
 
-const contactHref = (param, value) =>
-  `${CONTACT_PAGE}?${param}=${encodeURIComponent(value)}#products`;
+/* gender = "men" | "women" | "kids"  ->  /collections/mens-sunglasses etc. */
+const itemHref = (gender, item) =>
+  item.href || `/collections/${HANDLE_OF[gender]}-${item.suffix}`;
 
-/* "Bausch + Lomb" -> "bausch-lomb", "Johnson & Johnson" -> "johnson-johnson" */
-const collectionSlug = (name) =>
-  String(name || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-
-const brandHref = (name) => `/collections/${collectionSlug(name)}`;
-const manufacturerHref = (name) => `/collections/${collectionSlug(name)}`;
-/* Lens type ka naya URL: /collections/<handle>
-   (slug me daily / weekly / monthly / multifocal / toric / color dhoondta hai) */
-const LENS_COLLECTIONS = [
-  ["daily", "daily-disposable-contact-lenses"],
-  ["weekly", "weekly-disposable-contact-lenses"],
-  ["monthly", "monthly-disposable-contact-lenses"],
-  ["multifocal", "multifocal-contact-lenses"],
-  ["toric", "toric-contact-lenses"],
-  ["colo", "color-contact-lenses"],
-];
-
-const lensTypeHref = (slug) => {
-  const key = String(slug || "").toLowerCase();
-  const hit = LENS_COLLECTIONS.find(([word]) => key.includes(word));
-  return hit ? `/collections/${hit[1]}` : `/lens-type/${slug}`;
-};
-
-const contactLensBrands = [
-  "Acuvue",
-  "Air Optix",
-  "Aspire",
-  "Biofinity",
-  "Biomedics",
-  "Biotrue",
-  // "Clariti",
-  "Dailies",
-  "FreshLook",
-  "Iconnect",
-  "Lacelle",
-  "MyDay",
-  "Optima",
-  "Precision",
-  "Proclear",
-  "PureVision",
-  "SofLens",
-  "Ultra",
-];
-
-const popularContactBrands = ["Acuvue", "Air Optix", "Biofinity"];
-
-// const contactLensTypes = [
-//   { label: "Daily", param: "schedule", value: "Daily Disposable" },
-//   { label: "Weekly", param: "schedule", value: "Weekly Disposable" },
-//   { label: "Monthly", param: "schedule", value: "Monthly Disposable" },
-//   { label: "Multifocal/Presbyopia", param: "lensType", value: "Multifocal" },
-//   { label: "Toric/Astigmatism", param: "lensType", value: "Toric" },
-//   { label: "Color", param: "lensType", value: "Color" },
-// ];
-
-const contactLensTypes = LENS_TYPES;
-
-
-const manufacturers = [
-  "Alcon",
-  "Bausch + Lomb",
-  "CooperVision",
-  "Johnson & Johnson",
-];
-
-/* =========================================================
-   HELPERS
-========================================================= */
-
-const getHref = (base, group, link) => {
-  if (link.href) return link.href;
-  const slug = link.slug || createSlug(link.label);
-  return group ? `${base}/${group}/${slug}` : `${base}/${slug}`;
-};
-
-// const resolveLinks = (base, column) =>
-//   column.links.map((link) => ({
-//     ...link,
-//     href: link.href
-//       ? link.href
-//       : column.param
-//         ? `${base}?${column.param}=${encodeURIComponent(link.value || link.label)}`
-//         : getHref(base, column.group, link),
-//   }));
-
-
-/* Sunglasses ke naye URL: /collections/women-sunglasses, /collections/square-sunglasses,
-   /collections/guess-sunglasses ...  (next.config.mjs inhe purane pages se jodta hai) */
-const CATEGORY_NAMES = {}; /* women -> women-sunglasses, men -> men-sunglasses */
-
-/* suffix: "sunglasses" ya "eyeglasses"  ->  /collections/women-eyeglasses */
-const collectionHref = (suffix, group, link) => {
-  if (link.href) return link.href;
-  const slug = link.slug || createSlug(link.label);
-  const name = group === "category" ? CATEGORY_NAMES[slug] || slug : slug;
-  return `/collections/${name}-${suffix}`;
-};
-
-const resolveLinks = (base, column) =>
-  column.links.map((link) => ({
-    ...link,
-    href:
-      (base === "/sunglasses" || base === "/eyeglasses") && column.group
-        ? collectionHref(base.slice(1), column.group, link)
-        : getHref(base, column.group, link),
+const brandLinks = (list, suffix) =>
+  list.map((b) => ({
+    ...b,
+    href: `/collections/${createSlug(b.label)}-${suffix}`,
   }));
 
-  
-const toContactLinks = (list, hrefFn, popular = []) =>
-  list.map((label) => ({
-    label,
-    href: hrefFn(label),
-    badge: popular.includes(label) ? "Popular" : undefined,
-  }));
+const eyeBrandLinks = brandLinks(EYEGLASS_BRANDS, "eyeglasses");
+const sunBrandLinks = brandLinks(SUNGLASS_BRANDS, "sunglasses");
 
-/* Shopify menu na mile to ye purana menu chalta hai.
-   Har item: { label, href, badge } */
-const DEFAULT_NAV = {
-  eyeglassesColumns,
-  sunglassesColumns,
-  contactBrands: toContactLinks(contactLensBrands, brandHref, popularContactBrands),
-  contactTypes: contactLensTypes.map((type) => ({
-    label: type.label,
-    href: lensTypeHref(type.slug),
-  })),
-  makers: toContactLinks(manufacturers, manufacturerHref),
-};
+const BRAND_SLUGS = [
+  ...new Set(
+    [...EYEGLASS_BRANDS, ...SUNGLASS_BRANDS].map((b) => createSlug(b.label))
+  ),
+];
 
 /* =========================================================
    ICONS
@@ -373,6 +224,7 @@ const CloseIcon = () => (
   </svg>
 );
 
+
 const SaleLogo = () => <span className="sale-logo" role="img" aria-label="Sale" />;
 
 /* =========================================================
@@ -384,150 +236,98 @@ function Badge({ text }) {
   return <span className={`menu-badge menu-badge-${createSlug(text)}`}>{text}</span>;
 }
 
-/* =========================================================
-   DESKTOP STANDARD MEGA MENU
-========================================================= */
-
-function StandardMegaMenu({ base, columns, feature }) {
+/* image tile: pehle apni image, na mile to fallback */
+function Tile({ href, label, sub = "Shop now", image, fallback }) {
   return (
-    <div className="mega-menu">
-      <div className="premium-mega-layout">
-        <div className="mega-navigation-area">
-          <div className="mega-columns">
-            {columns.map((column) => (
-              <div className="premium-menu-column" key={column.title}>
-                <p className="premium-menu-title">{column.title}</p>
-                {resolveLinks(base, column).map((link) => (
-                  <Link
-                    href={link.href}
-                    key={link.label}
-                    className={[
-                      link.strong ? "menu-link-strong" : "",
-                      link.cta ? "menu-cta-link" : "",
-                    ].filter(Boolean).join(" ")}
-                  >
-                    {link.label}
-                    <Badge text={link.badge} />
-                    {link.cta && <ArrowRight />}
-                  </Link>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <Link href={feature.href} className="mega-feature-card">
-          <img src={feature.image} alt={feature.label} loading="lazy" />
-          <div className="mega-feature-overlay">
-            <span className="feature-small">{feature.label}</span>
-            <h3>{feature.title}</h3>
-            <span className="feature-button">
-              {feature.button}
-              <ArrowRight />
-            </span>
-          </div>
-        </Link>
-      </div>
-    </div>
+    <Link href={href} className="nm-tile">
+      <span
+        className="nm-tile-img"
+        style={{ backgroundImage: `url(${image}), url(${fallback})` }}
+        aria-hidden="true"
+      />
+      <span className="nm-tile-label">
+        <strong>{label}</strong>
+        <span>
+          {sub}
+          <ArrowRight />
+        </span>
+      </span>
+    </Link>
   );
 }
 
 /* =========================================================
-   DESKTOP CONTACT LENS MEGA MENU
+   DESKTOP MEGA MENUS
 ========================================================= */
 
-function ContactLensMegaMenu({ brands, types, makers }) {
-  const [brandSearch, setBrandSearch] = useState("");
-
-  const filteredBrands = brands.filter((brand) =>
-    brand.label.toLowerCase().includes(brandSearch.trim().toLowerCase())
-  );
-
+function GenderMegaMenu({ gender }) {
   return (
     <div className="mega-menu">
-      <div className="contact-premium-layout">
-        <div className="contact-brand-section">
-          <h3>Shop by brand</h3>
-          <div className="brand-search-box">
-            <SearchIcon />
-            <input
-              type="search"
-              value={brandSearch}
-              onChange={(e) => setBrandSearch(e.target.value)}
-              placeholder="Find your brand"
-              aria-label="Find a contact lens brand"
-            />
-          </div>
-
-          <div className="brand-scroll-area">
-            {filteredBrands.length === 0 && (
-              <p className="brand-empty">No brand found. Try another name.</p>
-            )}
-            {filteredBrands.map((brand) => (
-              <Link href={brand.href} key={brand.label}>
-                <span>
-                  {brand.label}
-                  <Badge text={brand.badge} />
-                </span>
+      <div className="nm-layout">
+        <div className="nm-links-col">
+          <p className="nm-links-title">SHOP {gender.label}</p>
+          <div className="nm-links">
+            {GLASS_ITEMS.map((item) => (
+              <Link href={itemHref(gender.key, item)} key={item.key}>
+                {item.label}
                 <ArrowRight />
               </Link>
             ))}
           </div>
         </div>
 
-        <div className="contact-standard-column">
-          <h3>Lens type</h3>
-          <div className="contact-link-list">
-            {/* {contactLensTypes.map((type) => (
-              <Link href={contactHref(type.param, type.value)} key={type.label}>
-                {type.label}
-              </Link>
-            ))} */}
-
-            {types.map((type) => (
-              <Link href={type.href} key={type.label}>
-                {type.label}
-              </Link>
-            ))}
-
-          </div>
+        <div className="nm-tiles">
+          {GLASS_ITEMS.map((item) => (
+            <Tile
+              key={item.key}
+              href={itemHref(gender.key, item)}
+              label={item.label}
+              image={NAV_IMAGES[gender.key][item.key]}
+              fallback={item.fallback}
+            />
+          ))}
         </div>
+      </div>
+    </div>
+  );
+}
 
-        <div className="contact-standard-column">
-          <h3>Manufacturer</h3>
-          <div className="contact-link-list">
-            {makers.map((maker) => (
-              <Link href={maker.href} key={maker.label}>
-                {maker.label}
-              </Link>
-            ))}
-          </div>
+function BrandsMegaMenu() {
+  const column = (title, links) => (
+    <div className="nm-links-col">
+      <p className="nm-links-title">{title}</p>
+      <div className="nm-links">
+        {links.map((link) => (
+          <Link href={link.href} key={link.label}>
+            <span>
+              {link.label}
+              <Badge text={link.badge} />
+            </span>
+            <ArrowRight />
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="mega-menu">
+      <div className="nm-layout nm-layout--brands">
+        {column("EYEGLASS BRANDS", eyeBrandLinks)}
+        {column("SUNGLASS BRANDS", sunBrandLinks)}
+
+        <div className="nm-tiles nm-tiles--two">
+          {BRAND_TILES.map((tile) => (
+            <Tile key={tile.label} {...tile} />
+          ))}
         </div>
-
-        <Link href={CONTACT_PAGE} className="contact-feature-card">
-          <img src="/images/contactlens.png" alt="Contact lenses" loading="lazy" />
-          <div className="contact-feature-content">
-            <span>Contact lenses</span>
-            <h3>
-              Clear vision.
-              <br />
-
-              
-              Everyday comfort.
-            </h3>
-            <div className="feature-button">
-              Shop now
-              <ArrowRight />
-            </div>
-          </div>
-        </Link>
       </div>
     </div>
   );
 }
 
 /* =========================================================
-   MOBILE ACCORDIONS
+   MOBILE
 ========================================================= */
 
 function MobileAccordion({
@@ -587,68 +387,36 @@ function MobileSubAccordion({ title, links, scroll = false, onNavigate }) {
   );
 }
 
-function MobileCategoryMenu({ base, columns, onNavigate }) {
-  const [primary, ...rest] = columns;
-
+function MobileGenderMenu({ gender, onNavigate }) {
   return (
     <div className="mobile-category-menu">
       <div className="mobile-primary-links">
-        {resolveLinks(base, primary).map((link) => (
-          <Link href={link.href} key={link.label} onClick={onNavigate}>
-            <span>
-              {link.label}
-              <Badge text={link.badge} />
-            </span>
+        {GLASS_ITEMS.map((item) => (
+          <Link
+            href={itemHref(gender.key, item)}
+            key={item.key}
+            onClick={onNavigate}
+          >
+            <span>{item.label}</span>
             <ArrowRight />
           </Link>
         ))}
       </div>
-
-      {rest.map((column) => (
-        <MobileSubAccordion
-          key={column.title}
-          title={column.title}
-          links={resolveLinks(base, column)}
-          scroll={column.group === "brand"}
-          onNavigate={onNavigate}
-        />
-      ))}
     </div>
   );
 }
 
-function MobileContactLensMenu({ onNavigate, nav }) {
+function MobileBrandsMenu({ onNavigate }) {
   return (
     <div className="mobile-category-menu">
-      <div className="mobile-primary-links">
-        <Link href={CONTACT_PAGE} onClick={onNavigate}>
-          <span>All Contact Lenses</span>
-          <ArrowRight />
-        </Link>
-      </div>
-
       <MobileSubAccordion
-        title="Shop by brand"
-        links={nav.contactBrands}
-        scroll
+        title="Eyeglass brands"
+        links={eyeBrandLinks}
         onNavigate={onNavigate}
       />
-
       <MobileSubAccordion
-        title="Shop by lens type"
-        // links={contactLensTypes.map((type) => ({
-        //   label: type.label,
-        //   href: contactHref(type.param, type.value),
-        // }))}
-
-        links={nav.contactTypes}
-
-        onNavigate={onNavigate}
-      />
-
-      <MobileSubAccordion
-        title="Shop by manufacturer"
-        links={nav.makers}
+        title="Sunglass brands"
+        links={sunBrandLinks}
         onNavigate={onNavigate}
       />
     </div>
@@ -692,10 +460,9 @@ function useWishlistCount() {
    MAIN NAVBAR
 ========================================================= */
 
-export default function Navbar({ menu = null }) {
-  /* Shopify menu ke jo hisse mile wo use hote hain, baaki purane */
-  const nav = { ...DEFAULT_NAV, ...(menu || {}) };
-  const router = useRouter();
+/* menu prop abhi use nahi hota (menu ab code me hai); purane callers na tootein
+   isliye accept karte hain */
+export default function Navbar() {
   const pathname = usePathname();
   const wishlistCount = useWishlistCount();
   const cartCount = useStoredCount("lensmartCart", "cartUpdated");
@@ -732,33 +499,28 @@ export default function Navbar({ menu = null }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const isEyeglassesActive =
-    pathname === "/eyeglasses" ||
-    pathname.startsWith("/eyeglasses/") ||
-    pathname === "/collections/eyeglasses" ||
-    pathname.startsWith("/collections/eyeglasses/") ||
-    (pathname.startsWith("/collections/") && pathname.endsWith("-eyeglasses"));
-  const isSunglassesActive =
-    pathname === "/sunglasses" ||
-    pathname.startsWith("/sunglasses/") ||
-    pathname === "/collections/sunglasses" ||
-    pathname.startsWith("/collections/sunglasses/") ||
-    (pathname.startsWith("/collections/") && pathname.endsWith("-sunglasses"));
-  const isContactLensActive =
-    pathname === "/contact-lenses" ||
-    pathname === "/collections/contact-lenses" ||
-    pathname.startsWith("/collections/contact-lenses/") ||
-    (pathname.startsWith("/collections/") && pathname.endsWith("-contact-lenses")) ||
-    pathname === "/all-products" ||
-    pathname.startsWith("/all-products/") ||
-    pathname.startsWith("/contact-lenses/") ||
-    pathname.startsWith("/brands/") ||
-    pathname.startsWith("/lens-type/") ||
-    pathname.startsWith("/manufacturer/");
-    
+  /* ---------- active states ---------- */
+  const isHomeActive = pathname === "/";
+
+  const isBrandsActive = BRAND_SLUGS.some(
+    (slug) =>
+      pathname.startsWith(`/collections/${slug}-`) ||
+      pathname.startsWith(`/eyeglasses/brand/${slug}`) ||
+      pathname.startsWith(`/sunglasses/brand/${slug}`)
+  );
+
+  const isGenderActive = (key) => {
+    const slugs = [key, key === "women" ? "womens" : key === "men" ? "mens" : key];
+    return slugs.some(
+      (s) =>
+        pathname.startsWith(`/collections/${s}-`) ||
+        pathname.startsWith(`/eyeglasses/category/${s}`) ||
+        pathname.startsWith(`/sunglasses/category/${s}`)
+    );
+  };
+
   const isOffersActive = pathname === "/sale" || pathname.startsWith("/sale/");
   const isAboutActive = pathname === "/about-us" || pathname.startsWith("/about-us/");
-  const isContactActive = pathname === "/contact-us" || pathname.startsWith("/contact-us/");
   const isAccountActive =
     pathname === "/my-account" ||
     pathname.startsWith("/my-account/") ||
@@ -860,58 +622,27 @@ export default function Navbar({ menu = null }) {
               }
             }}
           >
+            <div className={`nav-menu-item ${isHomeActive ? "nav-item-active" : ""}`}>
+              <Link href="/" className="main-nav-link simple-link">HOME</Link>
+            </div>
+
             {renderDesktopCategory({
               href: "/collections/eyeglasses",
-              label: "EYEGLASSES",
-              active: isEyeglassesActive,
-              children: (
-                <StandardMegaMenu
-                  base="/eyeglasses"
-                  columns={nav.eyeglassesColumns}
-                  feature={{
-                    image: "/images/eyeglasses.png",
-                    label: "New collection",
-                    title: <>Frames made<br />for every look</>,
-                    button: "Shop eyeglasses",
-                    href: "/eyeglasses",
-                  }}
-                />
-              ),
+              label: "BRANDS",
+              active: isBrandsActive,
+              children: <BrandsMegaMenu />,
             })}
 
-            {renderDesktopCategory({
-              href: "/collections/sunglasses",
-              label: "SUNGLASSES",
-              active: isSunglassesActive,
-              children: (
-                <StandardMegaMenu
-                  base="/sunglasses"
-                  columns={nav.sunglassesColumns}
-                  feature={{
-                    image: "/images/sunglasses.png",
-                    label: "Sun collection",
-                    title: <>Find your<br />perfect shade</>,
-                    button: "Shop sunglasses",
-                    href: "/sunglasses",
-                  }}
-                />
-              ),
-            })}
-
-            {/* CONTACT LENS (temporarily hidden)
-            {renderDesktopCategory({
-              href: CONTACT_PAGE,
-              label: "CONTACT LENS",
-              active: isContactLensActive,
-              children: (
-                <ContactLensMegaMenu
-                  brands={nav.contactBrands}
-                  types={nav.contactTypes}
-                  makers={nav.makers}
-                />
-              ),
-            })}
-            */}
+            {GENDERS.map((gender) => (
+              <div key={gender.key} className="nav-menu-slot">
+                {renderDesktopCategory({
+                  href: `/collections/${gender.handle}-eyeglasses`,
+                  label: gender.label,
+                  active: isGenderActive(gender.key),
+                  children: <GenderMegaMenu gender={gender} />,
+                })}
+              </div>
+            ))}
 
             <div className={`nav-menu-item ${isOffersActive ? "nav-item-active" : ""}`}>
               <Link href="/sale" className="main-nav-link simple-link sale-nav-link" aria-label="Sale">
@@ -921,10 +652,6 @@ export default function Navbar({ menu = null }) {
 
             <div className={`nav-menu-item ${isAboutActive ? "nav-item-active" : ""}`}>
               <Link href="/about-us" className="main-nav-link simple-link">ABOUT US</Link>
-            </div>
-
-            <div className={`nav-menu-item ${isContactActive ? "nav-item-active" : ""}`}>
-              <Link href="/contact-us" className="main-nav-link simple-link">CONTACT US</Link>
             </div>
           </nav>
 
@@ -1039,34 +766,34 @@ export default function Navbar({ menu = null }) {
         </div>
 
         <div className="mobile-menu-content">
-          <MobileAccordion
-            title="EYEGLASSES"
-            activeMenu={activeMobileMenu}
-            setActiveMenu={setActiveMobileMenu}
-            active={isEyeglassesActive}
+          <Link
+            href="/"
+            className={`mobile-simple-link ${isHomeActive ? "mobile-current-link" : ""}`}
+            onClick={closeMobileMenu}
           >
-            <MobileCategoryMenu base="/eyeglasses" columns={nav.eyeglassesColumns} onNavigate={closeMobileMenu} />
-          </MobileAccordion>
+            HOME
+          </Link>
 
           <MobileAccordion
-            title="SUNGLASSES"
+            title="BRANDS"
             activeMenu={activeMobileMenu}
             setActiveMenu={setActiveMobileMenu}
-            active={isSunglassesActive}
+            active={isBrandsActive}
           >
-            <MobileCategoryMenu base="/sunglasses" columns={nav.sunglassesColumns} onNavigate={closeMobileMenu} />
+            <MobileBrandsMenu onNavigate={closeMobileMenu} />
           </MobileAccordion>
 
-          {/* CONTACT LENS (temporarily hidden)
-          <MobileAccordion
-            title="CONTACT LENS"
-            activeMenu={activeMobileMenu}
-            setActiveMenu={setActiveMobileMenu}
-            active={isContactLensActive}
-          >
-            <MobileContactLensMenu onNavigate={closeMobileMenu} nav={nav} />
-          </MobileAccordion>
-          */}
+          {GENDERS.map((gender) => (
+            <MobileAccordion
+              key={gender.key}
+              title={gender.label}
+              activeMenu={activeMobileMenu}
+              setActiveMenu={setActiveMobileMenu}
+              active={isGenderActive(gender.key)}
+            >
+              <MobileGenderMenu gender={gender} onNavigate={closeMobileMenu} />
+            </MobileAccordion>
+          ))}
 
           <Link
             href="/sale"
@@ -1083,14 +810,6 @@ export default function Navbar({ menu = null }) {
             onClick={closeMobileMenu}
           >
             ABOUT US
-          </Link>
-
-          <Link
-            href="/contact-us"
-            className={`mobile-simple-link ${isContactActive ? "mobile-current-link" : ""}`}
-            onClick={closeMobileMenu}
-          >
-            CONTACT US
           </Link>
         </div>
       </nav>

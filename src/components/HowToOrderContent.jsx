@@ -108,14 +108,14 @@ export default function HowToOrderContent({ content }) {
             <div className="hto-scene-label hto-scene-label-top">
               <span className="hto-label-icon">✓</span>
               <div>
-                <strong>Choose your lenses</strong>
+                <strong>Choose your Frames</strong>
                 <small>Find your perfect fit</small>
               </div>
             </div>
 
             <img
               className="hto-contact-lens-image"
-              src="/images/slider2.png"
+              src="/images/how_to_order_frame.png"
               alt="Contact lenses and lens packaging"
             />
 

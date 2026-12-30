@@ -1,4 +1,3 @@
-
 :root {
   --nav-primary: #1b6b6a;
   --nav-primary-dark: #145756;
@@ -1607,3 +1606,211 @@
 }
 
 
+/* =========================================================
+   NEW MENU:  HOME | BRANDS | MEN | WOMEN | KIDS | SALE | ABOUT US
+   (ye block file ke sabse neeche rahe - upar ki rules ko override karta hai)
+========================================================= */
+
+/* ---------- Desktop: logo LEFT | menu CENTER | search + icons RIGHT ---------- */
+@media (min-width: 1025px) {
+  .navbar-container {
+    display: grid;
+    /* side columns kabhi apne content se chhote nahi hote => overlap nahi */
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+    grid-template-rows: 1fr;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .navbar-logo {
+    justify-self: start;
+    flex: none;
+    width: clamp(120px, 12vw, 180px);
+  }
+
+  .desktop-navigation {
+    justify-self: center;
+    justify-content: center;
+    flex: none;
+    min-width: max-content;
+  }
+
+  .navbar-actions {
+    justify-self: end;
+    margin-left: 0;
+    min-width: max-content;
+  }
+
+  /* search box thoda patla, taaki menu ko jagah mile */
+  .navbar-search-wrap {
+    flex: 0 0 auto;
+    width: clamp(120px, 12.5vw, 190px);
+  }
+
+  /* MEN / WOMEN / KIDS wrapper, baaki menu items jaisa */
+  .nav-menu-slot {
+    height: 100%;
+    display: flex;
+    align-items: center;
+  }
+
+  .main-nav-link {
+    padding: 0 clamp(6px, 0.75vw, 12px);
+  }
+}
+
+/* ---------- Mega menu layout (MEN / WOMEN / KIDS / BRANDS) ---------- */
+.nm-layout {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 44px;
+  align-items: start;
+}
+
+.nm-layout--brands {
+  grid-template-columns: 210px 210px minmax(0, 1fr);
+  gap: 36px;
+}
+
+.nm-links-title {
+  margin: 0 0 14px;
+  color: var(--nav-primary);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+}
+
+.nm-links {
+  display: flex;
+  flex-direction: column;
+}
+
+.nm-links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 2px;
+  border-bottom: 1px solid #eeeeee;
+  color: #222222;
+  font-size: 15.5px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.2s ease, padding-left 0.2s ease;
+}
+
+.nm-links a:hover {
+  color: var(--nav-primary);
+  padding-left: 6px;
+}
+
+.nm-links .menu-arrow {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  opacity: 0.55;
+}
+
+/* ---------- Image tiles ---------- */
+.nm-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.nm-tiles--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.nm-tile {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #eef3f2;
+  text-decoration: none;
+}
+
+.nm-tiles--two .nm-tile {
+  aspect-ratio: 4 / 3;
+}
+
+.nm-tile-img {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  transition: transform 0.45s ease;
+}
+
+.nm-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.62), transparent 62%);
+}
+
+.nm-tile:hover .nm-tile-img {
+  transform: scale(1.06);
+}
+
+.nm-tile-label {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #ffffff;
+}
+
+.nm-tile-label strong {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.nm-tile-label span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.nm-tile-label .menu-arrow {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.25s ease;
+}
+
+.nm-tile:hover .nm-tile-label .menu-arrow {
+  transform: translateX(4px);
+}
+
+/* chhoti laptop screen (1025 - 1200) */
+@media (min-width: 1025px) and (max-width: 1200px) {
+  .nm-layout { grid-template-columns: 190px minmax(0, 1fr); gap: 28px; }
+  .nm-layout--brands { grid-template-columns: 170px 170px minmax(0, 1fr); gap: 22px; }
+  .nm-tiles { gap: 12px; }
+  .nm-tile-label strong { font-size: 15px; }
+}
+
+/* image blur na ho */
+.nm-tile-img {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.mega-menu-parent:hover > .mega-menu {
+  transform: none;
+}

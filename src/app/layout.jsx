@@ -9,6 +9,7 @@ import WishlistSync from "@/components/WishlistSync";
 import CartSync from "@/components/CartSync";
 import ShopifyAnalytics from "@/components/ShopifyAnalytics";
 import Navbar from "@/components/NavbarServer";
+import WhatsAppButton from "@/components/WhatsAppButton";
 
 /* LensMart premium design system — loaded last so it layers over the
    component stylesheets. Order matters: tokens → base → motion → surfaces. */
@@ -98,6 +99,7 @@ export default function RootLayout({ children }) {
         <ScrollToTop />
         <DiscountPopup />
         <MotionProvider />
+        <WhatsAppButton />
       </body>
     </html>
   );
